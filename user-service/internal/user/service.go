@@ -8,7 +8,7 @@ import (
 type userRepository interface {
 	GetUser(ctx context.Context, username string) (UserVerify, error)
 	GetUsernameStatus(ctx context.Context, username string) (bool, error)
-	Register(ctx context.Context, u RegisterReq) (User, error)
+	Register(ctx context.Context, event string, u RegisterReq) (User, error)
 	GetMyProfile(ctx context.Context, userId int) (User, error)
 }
 
@@ -56,7 +56,7 @@ func (s *UserService) Register(ctx context.Context, u RegisterReq) (User, error)
 	}
 
 	u.Password = hash
-	newUser, err := s.repo.Register(ctx, u)
+	newUser, err := s.repo.Register(ctx, "user.added", u)
 	if err != nil {
 		return User{}, err
 	}

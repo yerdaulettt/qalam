@@ -68,11 +68,27 @@ func (r *userRepo) GetMyProfile(ctx context.Context, userId int) (user.User, err
 	return u, nil
 }
 
-func (r *userRepo) Register(ctx context.Context, newUser user.RegisterReq) (user.User, error) {
+func (r *userRepo) Register(ctx context.Context, event string, newUser user.RegisterReq) (user.User, error) {
+	t, err := r.db.Begin(ctx)
+	if err != nil {
+		return user.User{}, err
+	}
+	defer t.Rollback(ctx)
+
 	query := "insert into users (name, username, role, hash) values ($1, $2, $3, $4) returning id, name, username, role"
 	var u user.User
 
-	err := r.db.QueryRow(ctx, query, newUser.Name, newUser.Username, newUser.Role, newUser.Password).Scan(&u.Id, &u.Name, &u.Username, &u.Role)
+	err = t.QueryRow(ctx, query, newUser.Name, newUser.Username, newUser.Role, newUser.Password).Scan(&u.Id, &u.Name, &u.Username, &u.Role)
+	if err != nil {
+		return user.User{}, err
+	}
+
+	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", event, user.UserAddedEvent{UserId: u.Id, Username: u.Username})
+	if err != nil {
+		return user.User{}, err
+	}
+
+	err = t.Commit(ctx)
 	if err != nil {
 		return user.User{}, err
 	}

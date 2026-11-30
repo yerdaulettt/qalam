@@ -60,7 +60,7 @@ func (r *adminRepo) DeleteGenre(ctx context.Context, genreId int) error {
 	return nil
 }
 
-func (r *adminRepo) AddBook(ctx context.Context, newBook book.NewBook) error {
+func (r *adminRepo) AddBook(ctx context.Context, event string, newBook book.NewBook) error {
 	t, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
@@ -100,6 +100,11 @@ func (r *adminRepo) AddBook(ctx context.Context, newBook book.NewBook) error {
 		}
 	}
 
+	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", event, book.BookAddedEvent{BookId: bookId, Name: newBook.Name})
+	if err != nil {
+		return err
+	}
+
 	err = t.Commit(ctx)
 	if err != nil {
 		return err
@@ -108,7 +113,7 @@ func (r *adminRepo) AddBook(ctx context.Context, newBook book.NewBook) error {
 	return nil
 }
 
-func (r *adminRepo) UpdateBook(ctx context.Context, newBook book.BookUpdate) error {
+func (r *adminRepo) UpdateBook(ctx context.Context, event string, newBook book.BookUpdate) error {
 	columns := []string{}
 	params := []any{}
 
@@ -145,6 +150,11 @@ func (r *adminRepo) UpdateBook(ctx context.Context, newBook book.BookUpdate) err
 		return book.ErrNotFound
 	}
 
+	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", event, book.BookUpdatedEvent{BookId: newBook.Id, Name: newBook.Name})
+	if err != nil {
+		return err
+	}
+
 	err = t.Commit(ctx)
 	if err != nil {
 		return err
@@ -153,14 +163,14 @@ func (r *adminRepo) UpdateBook(ctx context.Context, newBook book.BookUpdate) err
 	return nil
 }
 
-func (r *adminRepo) DeleteBook(ctx context.Context, b book.BookDeletedEvent) error {
+func (r *adminRepo) DeleteBook(ctx context.Context, event string, bookId int) error {
 	t, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer t.Rollback(ctx)
 
-	res, err := t.Exec(ctx, "delete from books where id = $1", b.BookId)
+	res, err := t.Exec(ctx, "delete from books where id = $1", bookId)
 	if err != nil {
 		return err
 	}
@@ -169,7 +179,7 @@ func (r *adminRepo) DeleteBook(ctx context.Context, b book.BookDeletedEvent) err
 		return book.ErrNotFound
 	}
 
-	_, err = t.Exec(ctx, "insert into outbox values (default, 'book.deleted', $1)", b)
+	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", event, book.BookDeletedEvent{BookId: bookId})
 	if err != nil {
 		return err
 	}

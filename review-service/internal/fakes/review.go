@@ -89,6 +89,10 @@ func (f *fakeReview) UpdateBook(ctx context.Context, bookId int, name string) er
 	return nil
 }
 
+func (f *fakeReview) AddBook(ctx context.Context, bookId int, name string) error {
+	return nil
+}
+
 func (f *fakeReview) ReportReview(ctx context.Context, reviewId int, problem string) error {
 	_, ok := f.Reviews[reviewId]
 	if !ok {

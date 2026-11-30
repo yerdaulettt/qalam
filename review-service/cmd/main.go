@@ -55,7 +55,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	consume, err := mq.NewConsumer(ctx, "book.*", "books")
+	consume, err := mq.NewConsumer(ctx, "events", "review", []string{"book.*", "user.*"})
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -69,6 +69,16 @@ type BookDeletedEvent struct {
 	BookId int `json:"book_id"`
 }
 
+type BookAddedEvent struct {
+	BookId int    `json:"book_id"`
+	Name   string `json:"name"`
+}
+
+type BookUpdatedEvent struct {
+	BookId int    `json:"book_id"`
+	Name   string `json:"name"`
+}
+
 type Filter struct {
 	Column    string
 	Operation string

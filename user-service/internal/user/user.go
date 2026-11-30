@@ -42,3 +42,8 @@ type RegisterReq struct {
 	Password string `json:"password"`
 	Role     string `json:"role"`
 }
+
+type UserAddedEvent struct {
+	UserId   int    `json:"user_id"`
+	Username string `json:"username"`
+}

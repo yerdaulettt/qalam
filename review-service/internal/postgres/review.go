@@ -201,6 +201,15 @@ func (r *reviewRepo) UpdateBook(ctx context.Context, bookId int, name string) er
 	return nil
 }
 
+func (r *reviewRepo) AddBook(ctx context.Context, bookId int, name string) error {
+	_, err := r.db.Exec(ctx, "insert into books (id, name) values ($1, $2)", bookId, name)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func (r *reviewRepo) ReportReview(ctx context.Context, reviewId int, problem string) error {
 	query := `insert into reports (problem, review_id) values ($1, $2)`
 

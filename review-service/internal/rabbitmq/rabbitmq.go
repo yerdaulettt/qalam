@@ -38,8 +38,8 @@ func (r *rabbitConn) Close(ctx context.Context) error {
 	return nil
 }
 
-func (r *rabbitConn) NewConsumer(ctx context.Context, bindKey, queue string) (*rabbitmqamqp.Consumer, error) {
-	topic, err := r.conn.Management().DeclareExchange(ctx, &rabbitmqamqp.TopicExchangeSpecification{Name: "events"})
+func (r *rabbitConn) NewConsumer(ctx context.Context, exchange, queue string, keys []string) (*rabbitmqamqp.Consumer, error) {
+	_, err := r.conn.Management().DeclareExchange(ctx, &rabbitmqamqp.TopicExchangeSpecification{Name: exchange})
 	if err != nil {
 		return nil, err
 	}
@@ -49,13 +49,15 @@ func (r *rabbitConn) NewConsumer(ctx context.Context, bindKey, queue string) (*r
 		return nil, err
 	}
 
-	_, err = r.conn.Management().Bind(ctx, &rabbitmqamqp.ExchangeToQueueBindingSpecification{
-		SourceExchange:   topic.Name(),
-		DestinationQueue: queue,
-		BindingKey:       bindKey,
-	})
-	if err != nil {
-		return nil, err
+	for _, k := range keys {
+		_, err = r.conn.Management().Bind(ctx, &rabbitmqamqp.ExchangeToQueueBindingSpecification{
+			SourceExchange:   exchange,
+			DestinationQueue: queue,
+			BindingKey:       k,
+		})
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	c, err := r.conn.NewConsumer(ctx, queue, nil)

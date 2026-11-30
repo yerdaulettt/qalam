@@ -35,11 +35,32 @@ services:
       migrate -path=/user-migrations -database ${USER_DB} up
       migrate -path=/review-migrations -database ${REVIEW_DB} up"
 
-  debezium:
+  debezium1:
     image: quay.io/debezium/server:3.7.1.Final
-    container_name: debezium
-    ports:
-      - "8084:8084"
+    environment:
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: book_service
+      DB_SLOT: book_slot
+      DB_PUB: book_pub
+    volumes:
+      - "./debezium:/debezium/config"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rabbit:
+        condition: service_healthy
+
+  debezium2:
+    image: quay.io/debezium/server:3.7.1.Final
+    environment:
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: user_service
+      DB_SLOT: user_slot
+      DB_PUB: user_pub
     volumes:
       - "./debezium:/debezium/config"
     depends_on:

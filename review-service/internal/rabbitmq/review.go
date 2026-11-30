@@ -29,6 +29,19 @@ func (c *reviewConsumer) DeleteBookId(ctx context.Context) error {
 		message := receive.Message()
 
 		switch message.Annotations["x-routing-key"] {
+		case "book.added":
+			var m review.BookMessage
+
+			err = json.Unmarshal(message.GetData(), &m)
+			if err != nil {
+				log.Println(err)
+				continue
+			}
+
+			err = c.service.AddBook(ctx, m.BookId, m.Name)
+			if err != nil {
+				log.Println(err)
+			}
 		case "book.deleted":
 			var m review.Message
 

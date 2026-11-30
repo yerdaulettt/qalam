@@ -41,7 +41,7 @@ func (f *userRepo) GetUsernameStatus(ctx context.Context, username string) (bool
 	return true, nil
 }
 
-func (f *userRepo) Register(ctx context.Context, u user.RegisterReq) (user.User, error) {
+func (f *userRepo) Register(ctx context.Context, event string, u user.RegisterReq) (user.User, error) {
 	newUser := user.User{Id: len(f.users) + 1, Name: u.Name, Username: u.Username, Role: u.Role}
 	tu := testUser{User: newUser, hash: u.Password}
 

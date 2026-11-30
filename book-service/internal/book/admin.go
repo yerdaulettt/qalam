@@ -8,9 +8,9 @@ type adminRepository interface {
 	NewGenre(ctx context.Context, name string) (Genre, error)
 	UpdateGenre(ctx context.Context, genreId int, name string) error
 	DeleteGenre(ctx context.Context, genreId int) error
-	AddBook(ctx context.Context, newBook NewBook) error
-	UpdateBook(ctx context.Context, newBook BookUpdate) error
-	DeleteBook(ctx context.Context, b BookDeletedEvent) error
+	AddBook(ctx context.Context, event string, newBook NewBook) error
+	UpdateBook(ctx context.Context, event string, newBook BookUpdate) error
+	DeleteBook(ctx context.Context, event string, bookId int) error
 	AddAuthor(ctx context.Context, newAuthor *NewAuthor) (*Author, error)
 	UpdateAuthor(ctx context.Context, authorId int, newAuthor NewAuthor) error
 }
@@ -49,7 +49,7 @@ func (s *AdminService) DeleteGenre(ctx context.Context, genreId int) error {
 }
 
 func (s *AdminService) AddBook(ctx context.Context, newBook NewBook) error {
-	err := s.repo.AddBook(ctx, newBook)
+	err := s.repo.AddBook(ctx, "book.added", newBook)
 	if err != nil {
 		return err
 	}
@@ -58,7 +58,7 @@ func (s *AdminService) AddBook(ctx context.Context, newBook NewBook) error {
 }
 
 func (s *AdminService) UpdateBook(ctx context.Context, newBook BookUpdate) error {
-	err := s.repo.UpdateBook(ctx, newBook)
+	err := s.repo.UpdateBook(ctx, "book.updated", newBook)
 	if err != nil {
 		return err
 	}
@@ -67,7 +67,7 @@ func (s *AdminService) UpdateBook(ctx context.Context, newBook BookUpdate) error
 }
 
 func (s *AdminService) DeleteBook(ctx context.Context, bookId int) error {
-	err := s.repo.DeleteBook(ctx, BookDeletedEvent{BookId: bookId})
+	err := s.repo.DeleteBook(ctx, "book.deleted", bookId)
 	if err != nil {
 		return err
 	}
