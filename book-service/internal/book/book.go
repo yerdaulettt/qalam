@@ -5,16 +5,14 @@ import "errors"
 var (
 	ErrNotFound = errors.New("not found")
 	ErrFilter   = errors.New("Incorrect filter")
+	ErrRating   = errors.New("Incorrect rating")
+	ErrEmpty    = errors.New("Empty field")
 )
 
 type Genre struct {
-	Id   int    `json:"id"`
-	Name string `json:"name"`
-}
-
-type GenreDetails struct {
-	Genre
-	TotalBooks int `json:"total_books"`
+	Id         int    `json:"id"`
+	Name       string `json:"name"`
+	TotalBooks int    `json:"total_books"`
 }
 
 type Book struct {
@@ -26,6 +24,11 @@ type Book struct {
 	Rating        int     `json:"rating"`
 	RatingCount   int     `json:"rating_count"`
 	Genres        []Genre `json:"genres"`
+}
+
+type BookDetails struct {
+	Book
+	Description string `json:"description"`
 }
 
 type NewBook struct {
@@ -40,16 +43,6 @@ type BookUpdate struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	AuthorId    int    `json:"author_id"`
-}
-
-type BookDetails struct {
-	Id            int     `json:"id"`
-	Name          string  `json:"name"`
-	Description   string  `json:"description"`
-	AuthorId      int     `json:"author_id"`
-	AuthorName    string  `json:"author_name"`
-	AuthorSurname string  `json:"author_surname"`
-	Genres        []Genre `json:"genres"`
 }
 
 type Author struct {

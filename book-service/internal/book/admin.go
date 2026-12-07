@@ -5,13 +5,13 @@ import (
 )
 
 type adminRepository interface {
-	NewGenre(ctx context.Context, name string) (Genre, error)
+	AddGenre(ctx context.Context, name string) error
 	UpdateGenre(ctx context.Context, genreId int, name string) error
 	DeleteGenre(ctx context.Context, genreId int) error
 	AddBook(ctx context.Context, event string, newBook NewBook) error
 	UpdateBook(ctx context.Context, event string, newBook BookUpdate) error
 	DeleteBook(ctx context.Context, event string, bookId int) error
-	AddAuthor(ctx context.Context, newAuthor *NewAuthor) (*Author, error)
+	AddAuthor(ctx context.Context, newAuthor NewAuthor) error
 	UpdateAuthor(ctx context.Context, authorId int, newAuthor NewAuthor) error
 }
 
@@ -23,16 +23,23 @@ func NewAdminService(r adminRepository) *AdminService {
 	return &AdminService{repo: r}
 }
 
-func (s *AdminService) NewGenre(ctx context.Context, name string) (Genre, error) {
-	g, err := s.repo.NewGenre(ctx, name)
-	if err != nil {
-		return Genre{}, err
+func (s *AdminService) AddGenre(ctx context.Context, name string) error {
+	if name == "" {
+		return ErrEmpty
 	}
 
-	return g, nil
+	if err := s.repo.AddGenre(ctx, name); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (s *AdminService) UpdateGenre(ctx context.Context, genreId int, name string) error {
+	if name == "" {
+		return ErrEmpty
+	}
+
 	if err := s.repo.UpdateGenre(ctx, genreId, name); err != nil {
 		return err
 	}
@@ -75,13 +82,16 @@ func (s *AdminService) DeleteBook(ctx context.Context, bookId int) error {
 	return nil
 }
 
-func (s *AdminService) AddAuthor(ctx context.Context, newAuthor *NewAuthor) (*Author, error) {
-	a, err := s.repo.AddAuthor(ctx, newAuthor)
-	if err != nil {
-		return nil, err
+func (s *AdminService) AddAuthor(ctx context.Context, newAuthor NewAuthor) error {
+	if newAuthor.Name == "" || newAuthor.Surname == "" || newAuthor.About == "" {
+		return ErrEmpty
 	}
 
-	return a, nil
+	if err := s.repo.AddAuthor(ctx, newAuthor); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (s *AdminService) UpdateAuthor(ctx context.Context, authorId int, newAuthor NewAuthor) error {

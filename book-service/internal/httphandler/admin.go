@@ -16,7 +16,7 @@ func NewAdminHandler(s *book.AdminService) *adminHandler {
 	return &adminHandler{service: s}
 }
 
-func (h *adminHandler) NewGenre(w http.ResponseWriter, r *http.Request) {
+func (h *adminHandler) AddGenre(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	var g struct {
@@ -29,17 +29,13 @@ func (h *adminHandler) NewGenre(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	genre, err := h.service.NewGenre(r.Context(), g.Name)
+	err = h.service.AddGenre(r.Context(), g.Name)
 	if err != nil {
 		errorResponse(w, err)
 		return
 	}
 
-	err = json.NewEncoder(w).Encode(&genre)
-	if err != nil {
-		errorResponse(w, err)
-		return
-	}
+	w.WriteHeader(http.StatusCreated)
 }
 
 func (h *adminHandler) UpdateGenre(w http.ResponseWriter, r *http.Request) {
@@ -158,17 +154,13 @@ func (h *adminHandler) AddAuthor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	author, err := h.service.AddAuthor(r.Context(), &newAuthor)
+	err = h.service.AddAuthor(r.Context(), newAuthor)
 	if err != nil {
 		errorResponse(w, err)
 		return
 	}
 
-	err = json.NewEncoder(w).Encode(&author)
-	if err != nil {
-		errorResponse(w, err)
-		return
-	}
+	w.WriteHeader(http.StatusCreated)
 }
 
 func (h *adminHandler) UpdateAuthor(w http.ResponseWriter, r *http.Request) {

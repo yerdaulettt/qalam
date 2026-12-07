@@ -35,7 +35,7 @@ func NewAdminRouter(s *book.AdminService, jwtAuth *configs.JwtAuth) http.Handler
 	r.Use(JwtMiddleware(jwtAuth))
 	r.Use(RoleMiddleware("admin"))
 
-	r.HandleFunc("POST /genres", adminH.NewGenre)
+	r.HandleFunc("POST /genres", adminH.AddGenre)
 	r.HandleFunc("PATCH /genres/{id}", adminH.UpdateGenre)
 	r.HandleFunc("DELETE /genres/{id}", adminH.DeleteGenre)
 	r.HandleFunc("POST /books", adminH.AddBook)

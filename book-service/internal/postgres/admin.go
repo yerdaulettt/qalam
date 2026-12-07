@@ -19,15 +19,13 @@ func NewAdminRepo(db *pgxpool.Pool) *adminRepo {
 	return &adminRepo{db: db}
 }
 
-func (r *adminRepo) NewGenre(ctx context.Context, name string) (book.Genre, error) {
-	query := "insert into genres (name) values ($1) returning id, name"
-
-	var g book.Genre
-	if err := r.db.QueryRow(ctx, query, name).Scan(&g.Id, &g.Name); err != nil {
-		return book.Genre{}, err
+func (r *adminRepo) AddGenre(ctx context.Context, name string) error {
+	_, err := r.db.Exec(ctx, "insert into genres (name) values ($1)", name)
+	if err != nil {
+		return err
 	}
 
-	return g, nil
+	return nil
 }
 
 func (r *adminRepo) UpdateGenre(ctx context.Context, genreId int, name string) error {
@@ -192,16 +190,13 @@ func (r *adminRepo) DeleteBook(ctx context.Context, event string, bookId int) er
 	return nil
 }
 
-func (r *adminRepo) AddAuthor(ctx context.Context, newAuthor *book.NewAuthor) (*book.Author, error) {
-	query := "insert into authors (name, surname, about) values ($1, $2, $3) returning id, name, surname, about"
-
-	var a book.Author
-	err := r.db.QueryRow(ctx, query, newAuthor.Name, newAuthor.Surname, newAuthor.About).Scan(&a.Id, &a.Name, &a.Surname, &a.About)
+func (r *adminRepo) AddAuthor(ctx context.Context, newAuthor book.NewAuthor) error {
+	_, err := r.db.Exec(ctx, "insert into authors (name, surname, about) values ($1, $2, $3)", newAuthor.Name, newAuthor.Surname, newAuthor.About)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	return &a, nil
+	return nil
 }
 
 func (r *adminRepo) UpdateAuthor(ctx context.Context, authorId int, newAuthor book.NewAuthor) error {
