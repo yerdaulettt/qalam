@@ -17,6 +17,8 @@ var (
 	errUserId   = errors.New("Incorrect user id")
 	errNoToken  = errors.New("No token")
 	errRole     = errors.New("Incorrect role")
+	errToken    = errors.New("Incorrect token")
+	errExpired  = errors.New("Token expired")
 )
 
 func errorResponse(w http.ResponseWriter, err error) {

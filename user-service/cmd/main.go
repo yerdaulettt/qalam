@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"user-service/internal/auth"
-	"user-service/internal/configs"
+	"user-service/internal/config"
 	"user-service/internal/httphandler"
 	"user-service/internal/postgres"
 	"user-service/internal/user"
@@ -22,7 +22,7 @@ func main() {
 		log.Println(err)
 	}
 
-	cfg, err := configs.NewConfig()
+	cfg, err := config.NewConfig()
 	if err != nil {
 		log.Fatal(err)
 	}

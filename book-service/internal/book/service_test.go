@@ -8,7 +8,7 @@ import (
 	"book-service/internal/fake"
 )
 
-func TestGetBooks(t *testing.T) {
+func TestGetBook(t *testing.T) {
 	repo := fake.NewBookRepo()
 	service := book.NewBookService(repo)
 
@@ -34,6 +34,30 @@ func TestGetBooks(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestGetGenres(t *testing.T) {
+	repo := fake.NewBookRepo()
+	service := book.NewBookService(repo)
+
+	tests := []struct {
+		genres []book.Genre
+	}{
+		{genres: []book.Genre{{Id: 1, Name: "G1"}, {Id: 2, Name: "G2"}}},
+		{genres: []book.Genre{}},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			repo.Genres = tt.genres
+
+			g, _ := service.GetGenres(t.Context())
+			if len(g) != len(tt.genres) {
+				t.Errorf("Error %v, correct %v", g, tt.genres)
+			}
+		})
+	}
+
 }
 
 func TestAddRating(t *testing.T) {

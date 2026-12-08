@@ -1,8 +1,7 @@
-package configs
+package httphandler
 
 import (
 	"errors"
-	"os"
 
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -14,23 +13,18 @@ type claims struct {
 	Type   string
 }
 
-type JwtAuth struct {
+type jwtAuth struct {
 	secret []byte
 }
 
-func NewJwtAuth() (*JwtAuth, error) {
-	s := []byte(os.Getenv("JWT_SECRET"))
-	if len(s) == 0 {
-		return nil, ErrEnv
-	}
-
-	return &JwtAuth{secret: s}, nil
+func newJwtAuth(s []byte) *jwtAuth {
+	return &jwtAuth{secret: s}
 }
 
-func (j *JwtAuth) CheckToken(t string) (*claims, error) {
+func (j *jwtAuth) checkToken(t string) (*claims, error) {
 	token, err := jwt.ParseWithClaims(t, &claims{}, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, ErrToken
+			return nil, errToken
 		}
 
 		return j.secret, nil
@@ -38,19 +32,19 @@ func (j *JwtAuth) CheckToken(t string) (*claims, error) {
 
 	if err != nil {
 		if errors.Is(err, jwt.ErrTokenExpired) {
-			return nil, ErrTokenTime
+			return nil, errExpired
 		}
 
-		return nil, ErrToken
+		return nil, errToken
 	}
 
 	c, ok := token.Claims.(*claims)
 	if !ok || !token.Valid {
-		return nil, ErrToken
+		return nil, errToken
 	}
 
 	if c.Type != "access" {
-		return nil, ErrToken
+		return nil, errToken
 	}
 
 	return c, nil

@@ -8,7 +8,7 @@ type adminRepository interface {
 	AddGenre(ctx context.Context, name string) error
 	UpdateGenre(ctx context.Context, genreId int, name string) error
 	DeleteGenre(ctx context.Context, genreId int) error
-	AddBook(ctx context.Context, event string, newBook NewBook) error
+	AddBook(ctx context.Context, event string, b NewBook) error
 	UpdateBook(ctx context.Context, event string, newBook BookUpdate) error
 	DeleteBook(ctx context.Context, event string, bookId int) error
 	AddAuthor(ctx context.Context, newAuthor NewAuthor) error
@@ -55,8 +55,12 @@ func (s *AdminService) DeleteGenre(ctx context.Context, genreId int) error {
 	return nil
 }
 
-func (s *AdminService) AddBook(ctx context.Context, newBook NewBook) error {
-	err := s.repo.AddBook(ctx, "book.added", newBook)
+func (s *AdminService) AddBook(ctx context.Context, b NewBook) error {
+	if b.Name == "" || b.Description == "" || b.AuthorId == 0 || len(b.Genres) == 0 {
+		return ErrEmpty
+	}
+
+	err := s.repo.AddBook(ctx, "book.added", b)
 	if err != nil {
 		return err
 	}

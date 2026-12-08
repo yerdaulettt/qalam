@@ -58,7 +58,7 @@ func (r *adminRepo) DeleteGenre(ctx context.Context, genreId int) error {
 	return nil
 }
 
-func (r *adminRepo) AddBook(ctx context.Context, event string, newBook book.NewBook) error {
+func (r *adminRepo) AddBook(ctx context.Context, event string, b book.NewBook) error {
 	t, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
@@ -68,27 +68,27 @@ func (r *adminRepo) AddBook(ctx context.Context, event string, newBook book.NewB
 	query := "insert into books (name, description, author_id) values ($1, $2, $3) returning id"
 	var bookId int
 
-	err = t.QueryRow(ctx, query, newBook.Name, newBook.Description, newBook.AuthorId).Scan(&bookId)
+	err = t.QueryRow(ctx, query, b.Name, b.Description, b.AuthorId).Scan(&bookId)
 	if err != nil {
 		if err, ok := err.(*pgconn.PgError); ok && err.Code == "23503" {
-			return fmt.Errorf("Author %d %w", newBook.AuthorId, book.ErrNotFound)
+			return fmt.Errorf("Author %d %w", b.AuthorId, book.ErrNotFound)
 		}
 
 		return err
 	}
 
-	if len(newBook.Genres) > 0 {
-		var b strings.Builder
-		b.WriteString("insert into book_genres (book_id, genre_id) values ($1, $2)")
+	if len(b.Genres) > 0 {
+		var sb strings.Builder
+		sb.WriteString("insert into book_genres (book_id, genre_id) values ($1, $2)")
 
-		params := []any{bookId, newBook.Genres[0]}
+		params := []any{bookId, b.Genres[0]}
 
-		for i, id := range newBook.Genres[1:] {
+		for i, id := range b.Genres[1:] {
 			params = append(params, id)
-			fmt.Fprintf(&b, ", ($1, $%d)", i+3)
+			fmt.Fprintf(&sb, ", ($1, $%d)", i+3)
 		}
 
-		_, err = t.Exec(ctx, b.String(), params...)
+		_, err = t.Exec(ctx, sb.String(), params...)
 		if err != nil {
 			if err, ok := err.(*pgconn.PgError); ok && err.Code == "23503" {
 				return fmt.Errorf("Genre %w", book.ErrNotFound)
@@ -98,7 +98,7 @@ func (r *adminRepo) AddBook(ctx context.Context, event string, newBook book.NewB
 		}
 	}
 
-	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", event, book.BookAddedEvent{BookId: bookId, Name: newBook.Name})
+	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", event, book.BookAddedEvent{BookId: bookId, Name: b.Name})
 	if err != nil {
 		return err
 	}

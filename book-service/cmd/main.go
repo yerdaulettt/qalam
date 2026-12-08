@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"book-service/internal/book"
-	"book-service/internal/configs"
+	"book-service/internal/config"
 	"book-service/internal/httphandler"
 	"book-service/internal/postgres"
 
@@ -22,26 +22,21 @@ func main() {
 		log.Println(err)
 	}
 
+	cfg, err := config.NewConfig()
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	ctx := context.Background()
 
 	notify, cancel := signal.NotifyContext(ctx, os.Interrupt)
 	defer cancel()
 
-	postgresCfg, err := configs.NewPostgresConfig()
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	db, err := postgres.NewPostgresPool(ctx, postgresCfg.NewDBUrl())
+	db, err := postgres.NewPostgresPool(ctx, cfg.DbUrl)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer db.Close()
-
-	jwtAuth, err := configs.NewJwtAuth()
-	if err != nil {
-		log.Fatal(err)
-	}
 
 	r := chi.NewRouter()
 
@@ -49,11 +44,11 @@ func main() {
 
 	bookR := postgres.NewBookRepo(db)
 	bookS := book.NewBookService(bookR)
-	bookRouter := httphandler.NewBookRouter(bookS, jwtAuth)
+	bookRouter := httphandler.NewBookRouter(bookS, cfg.JwtSecret)
 
 	adminR := postgres.NewAdminRepo(db)
 	adminS := book.NewAdminService(adminR)
-	adminRouter := httphandler.NewAdminRouter(adminS, jwtAuth)
+	adminRouter := httphandler.NewAdminRouter(adminS, cfg.JwtSecret)
 
 	r.Mount("/api", bookRouter)
 	r.Mount("/admin", adminRouter)

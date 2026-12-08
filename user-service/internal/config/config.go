@@ -1,4 +1,4 @@
-package configs
+package config
 
 import (
 	"fmt"
@@ -7,24 +7,23 @@ import (
 	"time"
 )
 
-type Config struct {
+type cfg struct {
 	DbUrl         string
 	JwtSecret     []byte
 	JwtAccessTtl  time.Duration
 	JwtRefreshTtl time.Duration
 }
 
-func NewConfig() (Config, error) {
+func NewConfig() (cfg, error) {
 	dbUser := os.Getenv("DB_USER")
 	dbPassword := os.Getenv("DB_PASSWORD")
 	dbHost := getEnv("DB_HOST", "localhost")
 	dbPort := getEnv("DB_PORT", "5432")
 	dbName := getEnv("DB_NAME", "user_service")
-	dbSsl := getEnv("DB_SSL", "disable")
-	jwtSecret := []byte(os.Getenv("JWT_SECRET"))
+	jwtSecret := os.Getenv("JWT_SECRET")
 
-	if dbPassword == "" || dbUser == "" || len(jwtSecret) == 0 {
-		return Config{}, ErrEnv
+	if dbPassword == "" || dbUser == "" || jwtSecret == "" {
+		return cfg{}, errEnv
 	}
 
 	jwtAccessTtl, err := strconv.Atoi(os.Getenv("JWT_ACCESS_TTL"))
@@ -37,9 +36,9 @@ func NewConfig() (Config, error) {
 		jwtRefreshTtl = 24
 	}
 
-	cfg := Config{
-		DbUrl:         fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=%s", dbUser, dbPassword, dbHost, dbPort, dbName, dbSsl),
-		JwtSecret:     jwtSecret,
+	cfg := cfg{
+		DbUrl:         fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable", dbUser, dbPassword, dbHost, dbPort, dbName),
+		JwtSecret:     []byte(jwtSecret),
 		JwtAccessTtl:  time.Minute * time.Duration(jwtAccessTtl),
 		JwtRefreshTtl: time.Hour * time.Duration(jwtRefreshTtl),
 	}

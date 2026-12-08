@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-
-	"review-service/internal/configs"
 )
 
 func LogMiddleware(next http.Handler) http.Handler {
@@ -18,7 +16,7 @@ func LogMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func JwtMiddleware(j *configs.JwtAuth) func(next http.Handler) http.Handler {
+func JwtMiddleware(j *jwtAuth) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			t := r.Header.Get("Authorization")
@@ -29,7 +27,7 @@ func JwtMiddleware(j *configs.JwtAuth) func(next http.Handler) http.Handler {
 
 			token := strings.TrimPrefix(t, "Bearer ")
 
-			claims, err := j.CheckToken(token)
+			claims, err := j.checkToken(token)
 			if err != nil {
 				errorResponse(w, err)
 				return

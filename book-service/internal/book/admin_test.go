@@ -87,6 +87,7 @@ func TestDeleteGenre(t *testing.T) {
 	}{
 		{id: 1, err: book.ErrNotFound},
 		{id: 2, err: nil},
+		{id: 2, err: book.ErrNotFound},
 	}
 
 	for _, tt := range tests {
@@ -103,6 +104,85 @@ func TestDeleteGenre(t *testing.T) {
 			_, ok := repo.Genres[tt.id]
 			if ok {
 				t.Errorf("Genre delete error")
+			}
+		})
+	}
+}
+
+func TestAddBook(t *testing.T) {
+	repo := fake.NewAdminRepo()
+	service := book.NewAdminService(repo)
+
+	repo.Genres[1] = book.Genre{Id: 1, Name: "G1"}
+	repo.Genres[2] = book.Genre{Id: 2, Name: "G2"}
+	repo.Genres[3] = book.Genre{Id: 3, Name: "G3"}
+
+	repo.Authors[1] = book.Author{Id: 1}
+
+	tests := []struct {
+		newBook book.NewBook
+		err     error
+	}{
+		{newBook: book.NewBook{}, err: book.ErrEmpty},
+		{newBook: book.NewBook{Name: "Test"}, err: book.ErrEmpty},
+		{newBook: book.NewBook{Description: "Test"}, err: book.ErrEmpty},
+		{newBook: book.NewBook{AuthorId: 1}, err: book.ErrEmpty},
+		{newBook: book.NewBook{Genres: []int{1, 2}}, err: book.ErrEmpty},
+		{newBook: book.NewBook{Name: "Test", Description: "..", AuthorId: 1}, err: book.ErrEmpty},
+		{newBook: book.NewBook{Name: "Test", Description: "..", AuthorId: 10, Genres: []int{1, 2}}, err: book.ErrNotFound},
+		{newBook: book.NewBook{Name: "Test", Description: "..", AuthorId: 1, Genres: []int{4, 6}}, err: book.ErrNotFound},
+		{newBook: book.NewBook{Name: "Test", Description: "..", AuthorId: 1, Genres: []int{2, 4}}, err: book.ErrNotFound},
+		{newBook: book.NewBook{Name: "Test", Description: "..", AuthorId: 1, Genres: []int{1, 2}}, err: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			err := service.AddBook(t.Context(), tt.newBook)
+			if !errors.Is(err, tt.err) {
+				t.Errorf("Error %v, correct %v", err, tt.err)
+			}
+
+			if tt.err != nil {
+				t.Skip()
+			}
+
+			b := repo.Books[repo.Id]
+			if b.Name != tt.newBook.Name || b.AuthorId != tt.newBook.AuthorId || len(b.Genres) != len(tt.newBook.Genres) {
+				t.Errorf("Error %v, correct %v", b, tt.newBook)
+			}
+		})
+	}
+}
+
+func TestDeleteBook(t *testing.T) {
+	repo := fake.NewAdminRepo()
+	service := book.NewAdminService(repo)
+
+	repo.Books[1] = book.BookDetails{}
+
+	tests := []struct {
+		id  int
+		err error
+	}{
+		{id: 3, err: book.ErrNotFound},
+		{id: 1, err: nil},
+		{id: 1, err: book.ErrNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			err := service.DeleteBook(t.Context(), tt.id)
+			if !errors.Is(err, tt.err) {
+				t.Errorf("Error %v, correct %v", err, tt.err)
+			}
+
+			if tt.err != nil {
+				t.Skip()
+			}
+
+			_, ok := repo.Books[tt.id]
+			if ok {
+				t.Errorf("Book delete error")
 			}
 		})
 	}

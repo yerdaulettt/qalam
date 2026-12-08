@@ -7,7 +7,8 @@ import (
 )
 
 type bookRepo struct {
-	Books map[int]book.Book
+	Books  map[int]book.Book
+	Genres []book.Genre
 }
 
 func NewBookRepo() *bookRepo {
@@ -28,7 +29,7 @@ func (r *bookRepo) GetBook(ctx context.Context, id int) (book.BookDetails, error
 }
 
 func (r *bookRepo) GetGenres(ctx context.Context) ([]book.Genre, error) {
-	return nil, nil
+	return r.Genres, nil
 }
 
 func (r *bookRepo) AddRating(ctx context.Context, bookId, userId, rating int) error {

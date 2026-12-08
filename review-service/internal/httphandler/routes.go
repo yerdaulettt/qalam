@@ -3,13 +3,12 @@ package httphandler
 import (
 	"net/http"
 
-	"review-service/internal/configs"
 	"review-service/internal/review"
 
 	"github.com/go-chi/chi/v5"
 )
 
-func NewReviewRouter(service *review.ReviewService, jwtAuth *configs.JwtAuth) http.Handler {
+func NewReviewRouter(service *review.ReviewService, jwtSecret []byte) http.Handler {
 	r := chi.NewRouter()
 
 	reviewH := newReviewHandler(service)
@@ -21,7 +20,7 @@ func NewReviewRouter(service *review.ReviewService, jwtAuth *configs.JwtAuth) ht
 	})
 
 	r.Group(func(r chi.Router) {
-		r.Use(JwtMiddleware(jwtAuth))
+		r.Use(JwtMiddleware(newJwtAuth(jwtSecret)))
 		r.HandleFunc("GET /my/reviews", reviewH.GetMyReviews)
 		r.HandleFunc("POST /books/{id}/reviews", reviewH.AddReview)
 		r.HandleFunc("PUT /reviews/{id}/likes", reviewH.ReviewLike)
@@ -32,10 +31,10 @@ func NewReviewRouter(service *review.ReviewService, jwtAuth *configs.JwtAuth) ht
 	return r
 }
 
-func NewAdminRouter(service *review.AdminService, jwtAuth *configs.JwtAuth) http.Handler {
+func NewAdminRouter(service *review.AdminService, jwtSecret []byte) http.Handler {
 	r := chi.NewRouter()
 
-	r.Use(JwtMiddleware(jwtAuth))
+	r.Use(JwtMiddleware(newJwtAuth(jwtSecret)))
 	r.Use(RoleMiddleware("admin"))
 
 	adminH := newAdminHandler(service)

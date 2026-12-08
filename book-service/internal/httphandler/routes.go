@@ -4,12 +4,11 @@ import (
 	"net/http"
 
 	"book-service/internal/book"
-	"book-service/internal/configs"
 
 	"github.com/go-chi/chi/v5"
 )
 
-func NewBookRouter(s *book.BookService, jwtAuth *configs.JwtAuth) http.Handler {
+func NewBookRouter(s *book.BookService, jwtSecret []byte) http.Handler {
 	r := chi.NewRouter()
 
 	bookH := NewBookHandler(s)
@@ -21,18 +20,18 @@ func NewBookRouter(s *book.BookService, jwtAuth *configs.JwtAuth) http.Handler {
 	})
 
 	r.Group(func(r chi.Router) {
-		r.Use(JwtMiddleware(jwtAuth))
+		r.Use(JwtMiddleware(newJwtAuth(jwtSecret)))
 		r.HandleFunc("PUT /books/{id}/ratings", bookH.AddRating)
 	})
 
 	return r
 }
 
-func NewAdminRouter(s *book.AdminService, jwtAuth *configs.JwtAuth) http.Handler {
+func NewAdminRouter(s *book.AdminService, jwtSecret []byte) http.Handler {
 	r := chi.NewRouter()
 
 	adminH := NewAdminHandler(s)
-	r.Use(JwtMiddleware(jwtAuth))
+	r.Use(JwtMiddleware(newJwtAuth(jwtSecret)))
 	r.Use(RoleMiddleware("admin"))
 
 	r.HandleFunc("POST /genres", adminH.AddGenre)

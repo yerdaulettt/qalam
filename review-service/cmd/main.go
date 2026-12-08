@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"time"
 
-	"review-service/internal/configs"
+	"review-service/internal/config"
 	"review-service/internal/httphandler"
 	"review-service/internal/postgres"
 	"review-service/internal/rabbitmq"
@@ -23,22 +23,22 @@ func main() {
 		log.Println(err)
 	}
 
-	ctx := context.Background()
-	notify, cancel := signal.NotifyContext(ctx, os.Interrupt)
-	defer cancel()
-
-	postgresCfg, err := configs.NewPostgresConfig()
+	cfg, err := config.NewConfig()
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	db, err := postgres.NewPostgresPool(ctx, postgresCfg.NewDBUrl())
+	ctx := context.Background()
+	notify, cancel := signal.NotifyContext(ctx, os.Interrupt)
+	defer cancel()
+
+	db, err := postgres.NewPostgresPool(ctx, cfg.DbUrl)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer db.Close()
 
-	mq, err := rabbitmq.NewConn(ctx, configs.NewRabbitUrl())
+	mq, err := rabbitmq.NewConn(ctx, cfg.RabbitUrl)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -50,11 +50,6 @@ func main() {
 	adminR := postgres.NewAdminRepo(db)
 	adminS := review.NewAdminService(adminR)
 
-	jwtAuth, err := configs.NewJwtAuth()
-	if err != nil {
-		log.Fatal(err)
-	}
-
 	consume, err := mq.NewConsumer(ctx, "events", "review", []string{"book.*", "user.*"})
 	if err != nil {
 		log.Fatal(err)
@@ -65,8 +60,8 @@ func main() {
 	r := chi.NewRouter()
 	r.Use(httphandler.LogMiddleware)
 
-	r.Mount("/api", httphandler.NewReviewRouter(reviewS, jwtAuth))
-	r.Mount("/admin", httphandler.NewAdminRouter(adminS, jwtAuth))
+	r.Mount("/api", httphandler.NewReviewRouter(reviewS, cfg.JwtSecret))
+	r.Mount("/admin", httphandler.NewAdminRouter(adminS, cfg.JwtSecret))
 
 	server := &http.Server{
 		Addr:    ":8083",
