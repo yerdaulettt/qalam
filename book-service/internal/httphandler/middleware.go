@@ -21,14 +21,14 @@ func JwtMiddleware(jwtAuth *jwtAuth) func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			t := r.Header.Get("Authorization")
 			if t == "" {
-				errorResponse(w, errNoToken)
+				httpError(w, errNoToken)
 				return
 			}
 
 			token := strings.TrimPrefix(t, "Bearer ")
 			claims, err := jwtAuth.checkToken(token)
 			if err != nil {
-				errorResponse(w, err)
+				httpError(w, err)
 				return
 			}
 
@@ -45,7 +45,7 @@ func RoleMiddleware(roles ...string) func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			role, ok := r.Context().Value("role").(string)
 			if !slices.Contains(roles, role) || !ok {
-				errorResponse(w, errRole)
+				httpError(w, errRole)
 				return
 			}
 

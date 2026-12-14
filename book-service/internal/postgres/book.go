@@ -19,7 +19,7 @@ func NewBookRepo(db *pgxpool.Pool) *bookRepo {
 	return &bookRepo{db: db}
 }
 
-func (r *bookRepo) GetBooks(ctx context.Context, filters []book.Filter) ([]book.Book, error) {
+func (r *bookRepo) GetBooks(ctx context.Context, filters []book.Filter, cursor, limit int) ([]book.Book, error) {
 	query := `
 	with book_details as (
 		select b.id, b.name, b.author_id, coalesce(avg(br.rating)::int, 0) as rating, count(br.rating), jsonb_agg_strict(to_jsonb(g)) as genre from
@@ -30,14 +30,25 @@ func (r *bookRepo) GetBooks(ctx context.Context, filters []book.Filter) ([]book.
 	select bd.id, bd.name, a.id, a.name, a.surname, bd.rating, bd.count, bd.genre from book_details as bd join authors as a on bd.author_id = a.id
 	`
 
-	var books []book.Book
-
 	columns := map[string]string{
 		"author_name":    "a.name",
 		"author_surname": "a.surname",
 	}
 
 	q, params := filterHelper(query, filters, columns)
+
+	if cursor == 0 && len(params) == 0 {
+		q += " order by bd.id limit $1"
+		params = append(params, limit)
+	} else if cursor == 0 && len(params) != 0 {
+		q += " order by bd.id limit $2"
+		params = append(params, limit)
+	} else {
+		q += " and bd.id >= $2 order by bd.id limit $3"
+		params = append(params, cursor, limit)
+	}
+
+	var books []book.Book
 
 	rows, err := r.db.Query(ctx, q, params...)
 	if err != nil {

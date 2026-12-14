@@ -21,7 +21,7 @@ var (
 	errExpired  = errors.New("Token expired")
 )
 
-func errorResponse(w http.ResponseWriter, err error) {
+func httpError(w http.ResponseWriter, err error) {
 	w.Header().Set("Content-Type", "application/json")
 
 	log.Println(err)
@@ -43,6 +43,8 @@ func getFilters(values url.Values) []book.Filter {
 
 	for k, v := range values {
 		switch {
+		case k == "cursor" || k == "limit":
+			continue
 		case strings.HasSuffix(k, "_gte"):
 			f = append(f, book.Filter{Column: strings.TrimSuffix(k, "_gte"), Operation: ">=", Value: v[0]})
 		case strings.HasSuffix(k, "_lte"):

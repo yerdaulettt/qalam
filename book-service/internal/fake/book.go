@@ -15,7 +15,7 @@ func NewBookRepo() *bookRepo {
 	return &bookRepo{Books: make(map[int]book.Book)}
 }
 
-func (r *bookRepo) GetBooks(ctx context.Context, filters []book.Filter) ([]book.Book, error) {
+func (r *bookRepo) GetBooks(ctx context.Context, filters []book.Filter, cursor, limit int) ([]book.Book, error) {
 	return nil, nil
 }
 

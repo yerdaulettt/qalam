@@ -26,6 +26,11 @@ type Book struct {
 	Genres        []Genre `json:"genres"`
 }
 
+type BookList struct {
+	Books      []Book `json:"books"`
+	NextCursor int    `json:"next_cursor"`
+}
+
 type BookDetails struct {
 	Book
 	Description string `json:"description"`

@@ -26,6 +26,10 @@ func NewPostgresPool(ctx context.Context, dbUrl string) (*pgxpool.Pool, error) {
 }
 
 func filterHelper(query string, filters []book.Filter, columns map[string]string) (string, []any) {
+	if len(filters) == 0 {
+		return query, nil
+	}
+
 	var b strings.Builder
 	b.WriteString(query)
 	b.WriteString(" where ")
