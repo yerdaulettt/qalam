@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"book-service/internal/admin"
 	"book-service/internal/book"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -58,7 +59,7 @@ func (r *adminRepo) DeleteGenre(ctx context.Context, genreId int) error {
 	return nil
 }
 
-func (r *adminRepo) AddBook(ctx context.Context, event string, b book.NewBook) error {
+func (r *adminRepo) AddBook(ctx context.Context, b admin.NewBook, eventType string, event admin.BookEvent) error {
 	t, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
@@ -98,7 +99,8 @@ func (r *adminRepo) AddBook(ctx context.Context, event string, b book.NewBook) e
 		}
 	}
 
-	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", event, book.BookAddedEvent{BookId: bookId, Name: b.Name})
+	event.BookId = bookId
+	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", eventType, event)
 	if err != nil {
 		return err
 	}
@@ -111,26 +113,26 @@ func (r *adminRepo) AddBook(ctx context.Context, event string, b book.NewBook) e
 	return nil
 }
 
-func (r *adminRepo) UpdateBook(ctx context.Context, event string, newBook book.BookUpdate) error {
+func (r *adminRepo) UpdateBook(ctx context.Context, b admin.BookUpdate, eventType string, event admin.BookEvent) error {
 	columns := []string{}
 	params := []any{}
 
-	if newBook.Name != "" {
+	if b.Name != "" {
 		columns = append(columns, "name")
-		params = append(params, newBook.Name)
+		params = append(params, b.Name)
 	}
 
-	if newBook.Description != "" {
+	if b.Description != "" {
 		columns = append(columns, "description")
-		params = append(params, newBook.Description)
+		params = append(params, b.Description)
 	}
 
-	if newBook.AuthorId != 0 {
+	if b.AuthorId != 0 {
 		columns = append(columns, "author_id")
-		params = append(params, newBook.AuthorId)
+		params = append(params, b.AuthorId)
 	}
 
-	params = append(params, newBook.Id)
+	params = append(params, b.Id)
 	query := updateHelper("books", columns)
 
 	t, err := r.db.Begin(ctx)
@@ -148,7 +150,7 @@ func (r *adminRepo) UpdateBook(ctx context.Context, event string, newBook book.B
 		return book.ErrNotFound
 	}
 
-	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", event, book.BookUpdatedEvent{BookId: newBook.Id, Name: newBook.Name})
+	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", eventType, event)
 	if err != nil {
 		return err
 	}
@@ -161,14 +163,14 @@ func (r *adminRepo) UpdateBook(ctx context.Context, event string, newBook book.B
 	return nil
 }
 
-func (r *adminRepo) DeleteBook(ctx context.Context, event string, bookId int) error {
+func (r *adminRepo) DeleteBook(ctx context.Context, id int, eventType string, event admin.BookDeleted) error {
 	t, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer t.Rollback(ctx)
 
-	res, err := t.Exec(ctx, "delete from books where id = $1", bookId)
+	res, err := t.Exec(ctx, "delete from books where id = $1", id)
 	if err != nil {
 		return err
 	}
@@ -177,7 +179,7 @@ func (r *adminRepo) DeleteBook(ctx context.Context, event string, bookId int) er
 		return book.ErrNotFound
 	}
 
-	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", event, book.BookDeletedEvent{BookId: bookId})
+	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", eventType, event)
 	if err != nil {
 		return err
 	}
@@ -190,7 +192,7 @@ func (r *adminRepo) DeleteBook(ctx context.Context, event string, bookId int) er
 	return nil
 }
 
-func (r *adminRepo) AddAuthor(ctx context.Context, newAuthor book.NewAuthor) error {
+func (r *adminRepo) AddAuthor(ctx context.Context, newAuthor admin.NewAuthor) error {
 	_, err := r.db.Exec(ctx, "insert into authors (name, surname, about) values ($1, $2, $3)", newAuthor.Name, newAuthor.Surname, newAuthor.About)
 	if err != nil {
 		return err
@@ -199,7 +201,7 @@ func (r *adminRepo) AddAuthor(ctx context.Context, newAuthor book.NewAuthor) err
 	return nil
 }
 
-func (r *adminRepo) UpdateAuthor(ctx context.Context, authorId int, newAuthor book.NewAuthor) error {
+func (r *adminRepo) UpdateAuthor(ctx context.Context, authorId int, newAuthor admin.NewAuthor) error {
 	columns := []string{}
 	params := []any{}
 
@@ -228,6 +230,35 @@ func (r *adminRepo) UpdateAuthor(ctx context.Context, authorId int, newAuthor bo
 
 	if res.RowsAffected() == 0 {
 		return book.ErrNotFound
+	}
+
+	return nil
+}
+
+func (r *adminRepo) DeleteAuthor(ctx context.Context, id int, eventType string, event admin.AuthorDeleted) error {
+	t, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer t.Rollback(ctx)
+
+	res, err := t.Exec(ctx, "delete from authors where id = $1", id)
+	if err != nil {
+		return err
+	}
+
+	if res.RowsAffected() == 0 {
+		return book.ErrNotFound
+	}
+
+	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", eventType, event)
+	if err != nil {
+		return err
+	}
+
+	err = t.Commit(ctx)
+	if err != nil {
+		return err
 	}
 
 	return nil

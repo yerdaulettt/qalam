@@ -1,22 +1,23 @@
-package book_test
+package admin_test
 
 import (
 	"errors"
 	"testing"
 
+	"book-service/internal/admin"
 	"book-service/internal/book"
 	"book-service/internal/fake"
 )
 
 func TestAddGenre(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	service := book.NewAdminService(repo)
+	service := admin.NewAdminService(repo)
 
 	tests := []struct {
 		name string
 		err  error
 	}{
-		{name: "", err: book.ErrEmpty},
+		{name: "", err: admin.ErrEmpty},
 		{name: "Test 1", err: nil},
 	}
 
@@ -41,7 +42,7 @@ func TestAddGenre(t *testing.T) {
 
 func TestUpdateGenre(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	service := book.NewAdminService(repo)
+	service := admin.NewAdminService(repo)
 
 	repo.Genres[4] = book.Genre{Id: 4, Name: "Test"}
 
@@ -50,9 +51,9 @@ func TestUpdateGenre(t *testing.T) {
 		name string
 		err  error
 	}{
-		{id: 1, err: book.ErrEmpty},
+		{id: 1, err: admin.ErrEmpty},
 		{id: 1, name: "Test", err: book.ErrNotFound},
-		{id: 4, name: "", err: book.ErrEmpty},
+		{id: 4, name: "", err: admin.ErrEmpty},
 		{id: 4, name: "Test 4", err: nil},
 	}
 
@@ -77,7 +78,7 @@ func TestUpdateGenre(t *testing.T) {
 
 func TestDeleteGenre(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	service := book.NewAdminService(repo)
+	service := admin.NewAdminService(repo)
 
 	repo.Genres[2] = book.Genre{Id: 2, Name: "Test"}
 
@@ -111,7 +112,7 @@ func TestDeleteGenre(t *testing.T) {
 
 func TestAddBook(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	service := book.NewAdminService(repo)
+	service := admin.NewAdminService(repo)
 
 	repo.Genres[1] = book.Genre{Id: 1, Name: "G1"}
 	repo.Genres[2] = book.Genre{Id: 2, Name: "G2"}
@@ -120,19 +121,19 @@ func TestAddBook(t *testing.T) {
 	repo.Authors[1] = book.Author{Id: 1}
 
 	tests := []struct {
-		newBook book.NewBook
+		newBook admin.NewBook
 		err     error
 	}{
-		{newBook: book.NewBook{}, err: book.ErrEmpty},
-		{newBook: book.NewBook{Name: "Test"}, err: book.ErrEmpty},
-		{newBook: book.NewBook{Description: "Test"}, err: book.ErrEmpty},
-		{newBook: book.NewBook{AuthorId: 1}, err: book.ErrEmpty},
-		{newBook: book.NewBook{Genres: []int{1, 2}}, err: book.ErrEmpty},
-		{newBook: book.NewBook{Name: "Test", Description: "..", AuthorId: 1}, err: book.ErrEmpty},
-		{newBook: book.NewBook{Name: "Test", Description: "..", AuthorId: 10, Genres: []int{1, 2}}, err: book.ErrNotFound},
-		{newBook: book.NewBook{Name: "Test", Description: "..", AuthorId: 1, Genres: []int{4, 6}}, err: book.ErrNotFound},
-		{newBook: book.NewBook{Name: "Test", Description: "..", AuthorId: 1, Genres: []int{2, 4}}, err: book.ErrNotFound},
-		{newBook: book.NewBook{Name: "Test", Description: "..", AuthorId: 1, Genres: []int{1, 2}}, err: nil},
+		{newBook: admin.NewBook{}, err: admin.ErrEmpty},
+		{newBook: admin.NewBook{Name: "Test"}, err: admin.ErrEmpty},
+		{newBook: admin.NewBook{Description: "Test"}, err: admin.ErrEmpty},
+		{newBook: admin.NewBook{AuthorId: 1}, err: admin.ErrEmpty},
+		{newBook: admin.NewBook{Genres: []int{1, 2}}, err: admin.ErrEmpty},
+		{newBook: admin.NewBook{Name: "Test", Description: "..", AuthorId: 1}, err: admin.ErrEmpty},
+		{newBook: admin.NewBook{Name: "Test", Description: "..", AuthorId: 10, Genres: []int{1, 2}}, err: book.ErrNotFound},
+		{newBook: admin.NewBook{Name: "Test", Description: "..", AuthorId: 1, Genres: []int{4, 6}}, err: book.ErrNotFound},
+		{newBook: admin.NewBook{Name: "Test", Description: "..", AuthorId: 1, Genres: []int{2, 4}}, err: book.ErrNotFound},
+		{newBook: admin.NewBook{Name: "Test", Description: "..", AuthorId: 1, Genres: []int{1, 2}}, err: nil},
 	}
 
 	for _, tt := range tests {
@@ -156,7 +157,7 @@ func TestAddBook(t *testing.T) {
 
 func TestDeleteBook(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	service := book.NewAdminService(repo)
+	service := admin.NewAdminService(repo)
 
 	repo.Books[1] = book.BookDetails{}
 
@@ -190,18 +191,18 @@ func TestDeleteBook(t *testing.T) {
 
 func TestAddAuthor(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	service := book.NewAdminService(repo)
+	service := admin.NewAdminService(repo)
 
 	tests := []struct {
-		author book.NewAuthor
+		author admin.NewAuthor
 		err    error
 	}{
-		{author: book.NewAuthor{}, err: book.ErrEmpty},
-		{author: book.NewAuthor{Name: "Test"}, err: book.ErrEmpty},
-		{author: book.NewAuthor{Surname: "Test"}, err: book.ErrEmpty},
-		{author: book.NewAuthor{About: "Test"}, err: book.ErrEmpty},
-		{author: book.NewAuthor{Name: "Test", Surname: "Test"}, err: book.ErrEmpty},
-		{author: book.NewAuthor{Name: "Test", Surname: "Test", About: "Test"}, err: nil},
+		{author: admin.NewAuthor{}, err: admin.ErrEmpty},
+		{author: admin.NewAuthor{Name: "Test"}, err: admin.ErrEmpty},
+		{author: admin.NewAuthor{Surname: "Test"}, err: admin.ErrEmpty},
+		{author: admin.NewAuthor{About: "Test"}, err: admin.ErrEmpty},
+		{author: admin.NewAuthor{Name: "Test", Surname: "Test"}, err: admin.ErrEmpty},
+		{author: admin.NewAuthor{Name: "Test", Surname: "Test", About: "Test"}, err: nil},
 	}
 
 	for _, tt := range tests {

@@ -12,7 +12,7 @@ type bookHandler struct {
 	service *book.BookService
 }
 
-func NewBookHandler(s *book.BookService) *bookHandler {
+func newBookHandler(s *book.BookService) *bookHandler {
 	return &bookHandler{service: s}
 }
 
@@ -50,7 +50,7 @@ func (h *bookHandler) GetBook(w http.ResponseWriter, r *http.Request) {
 
 	bookId, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		httpError(w, err)
+		httpError(w, errNumber)
 		return
 	}
 
@@ -108,5 +108,24 @@ func (h *bookHandler) AddRating(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		httpError(w, err)
 		return
+	}
+}
+
+func (h *bookHandler) DeleteRating(w http.ResponseWriter, r *http.Request) {
+	bookId, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		httpError(w, errNumber)
+		return
+	}
+
+	userId, ok := r.Context().Value("userId").(int)
+	if !ok {
+		httpError(w, errUserId)
+		return
+	}
+
+	err = h.service.DeleteRating(r.Context(), bookId, userId)
+	if err != nil {
+		httpError(w, err)
 	}
 }

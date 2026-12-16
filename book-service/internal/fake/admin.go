@@ -3,6 +3,7 @@ package fake
 import (
 	"context"
 
+	"book-service/internal/admin"
 	"book-service/internal/book"
 )
 
@@ -47,7 +48,7 @@ func (r *adminRepo) DeleteGenre(ctx context.Context, genreId int) error {
 	return nil
 }
 
-func (r *adminRepo) AddBook(ctx context.Context, event string, b book.NewBook) error {
+func (r *adminRepo) AddBook(ctx context.Context, b admin.NewBook, eventType string, event admin.BookEvent) error {
 	_, ok := r.Authors[b.AuthorId]
 	if !ok {
 		return book.ErrNotFound
@@ -69,28 +70,32 @@ func (r *adminRepo) AddBook(ctx context.Context, event string, b book.NewBook) e
 	return nil
 }
 
-func (r *adminRepo) UpdateBook(ctx context.Context, event string, newBook book.BookUpdate) error {
+func (r *adminRepo) UpdateBook(ctx context.Context, b admin.BookUpdate, eventType string, event admin.BookEvent) error {
 	return nil
 }
 
-func (r *adminRepo) DeleteBook(ctx context.Context, event string, bookId int) error {
-	_, ok := r.Books[bookId]
+func (r *adminRepo) DeleteBook(ctx context.Context, id int, eventType string, event admin.BookDeleted) error {
+	_, ok := r.Books[id]
 	if !ok {
 		return book.ErrNotFound
 	}
 
-	delete(r.Books, bookId)
+	delete(r.Books, id)
 
 	return nil
 }
 
-func (r *adminRepo) AddAuthor(ctx context.Context, newAuthor book.NewAuthor) error {
+func (r *adminRepo) AddAuthor(ctx context.Context, newAuthor admin.NewAuthor) error {
 	r.Id++
 	r.Authors[r.Id] = book.Author{Id: r.Id, Name: newAuthor.Name, Surname: newAuthor.Surname, About: newAuthor.About}
 
 	return nil
 }
 
-func (r *adminRepo) UpdateAuthor(ctx context.Context, authorId int, newAuthor book.NewAuthor) error {
+func (r *adminRepo) UpdateAuthor(ctx context.Context, authorId int, newAuthor admin.NewAuthor) error {
+	return nil
+}
+
+func (r *adminRepo) DeleteAuthor(ctx context.Context, id int, eventType string, event admin.AuthorDeleted) error {
 	return nil
 }

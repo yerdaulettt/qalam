@@ -8,12 +8,12 @@ import (
 	"os/signal"
 	"time"
 
+	"book-service/internal/admin"
 	"book-service/internal/book"
 	"book-service/internal/config"
 	"book-service/internal/httphandler"
 	"book-service/internal/postgres"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/joho/godotenv"
 )
 
@@ -38,24 +38,15 @@ func main() {
 	}
 	defer db.Close()
 
-	r := chi.NewRouter()
-
-	r.Use(httphandler.LogMiddleware)
-
 	bookR := postgres.NewBookRepo(db)
 	bookS := book.NewBookService(bookR)
-	bookRouter := httphandler.NewBookRouter(bookS, cfg.JwtSecret)
 
 	adminR := postgres.NewAdminRepo(db)
-	adminS := book.NewAdminService(adminR)
-	adminRouter := httphandler.NewAdminRouter(adminS, cfg.JwtSecret)
-
-	r.Mount("/api", bookRouter)
-	r.Mount("/admin", adminRouter)
+	adminS := admin.NewAdminService(adminR)
 
 	server := &http.Server{
 		Addr:    ":8082",
-		Handler: r,
+		Handler: httphandler.GetRoutes(bookS, adminS, cfg.JwtSecret),
 	}
 
 	go func() {

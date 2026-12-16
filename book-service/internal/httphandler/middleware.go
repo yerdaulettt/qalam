@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-func LogMiddleware(next http.Handler) http.Handler {
+func logMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		log.Println(r.Method, r.URL.Path)
 
@@ -16,7 +16,7 @@ func LogMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func JwtMiddleware(jwtAuth *jwtAuth) func(next http.Handler) http.Handler {
+func jwtMiddleware(jwtAuth *jwtAuth) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			t := r.Header.Get("Authorization")
@@ -40,7 +40,7 @@ func JwtMiddleware(jwtAuth *jwtAuth) func(next http.Handler) http.Handler {
 	}
 }
 
-func RoleMiddleware(roles ...string) func(next http.Handler) http.Handler {
+func roleMiddleware(roles ...string) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			role, ok := r.Context().Value("role").(string)

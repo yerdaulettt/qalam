@@ -9,6 +9,7 @@ import (
 type bookRepo struct {
 	Books  map[int]book.Book
 	Genres []book.Genre
+	Err    error
 }
 
 func NewBookRepo() *bookRepo {
@@ -20,6 +21,10 @@ func (r *bookRepo) GetBooks(ctx context.Context, filters []book.Filter, cursor, 
 }
 
 func (r *bookRepo) GetBook(ctx context.Context, id int) (book.BookDetails, error) {
+	if r.Err != nil {
+		return book.BookDetails{}, r.Err
+	}
+
 	b, ok := r.Books[id]
 	if !ok {
 		return book.BookDetails{}, book.ErrNotFound
@@ -43,5 +48,9 @@ func (r *bookRepo) AddRating(ctx context.Context, bookId, userId, rating int) er
 
 	r.Books[bookId] = b
 
+	return nil
+}
+
+func (r *bookRepo) DeleteRating(ctx context.Context, bookId, userId int) error {
 	return nil
 }

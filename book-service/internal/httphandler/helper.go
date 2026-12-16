@@ -11,7 +11,7 @@ import (
 )
 
 var (
-	ErrInternal = errors.New("Internal server error")
+	errInternal = errors.New("Internal server error")
 	errNumber   = errors.New("Incorrect number")
 	errQuery    = errors.New("Incorrect query param")
 	errUserId   = errors.New("Incorrect user id")
@@ -29,9 +29,11 @@ func httpError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, book.ErrNotFound):
 		w.WriteHeader(http.StatusNotFound)
+	case errors.Is(err, errNumber):
+		w.WriteHeader(http.StatusBadRequest)
 	default:
 		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte(`{"error":"` + ErrInternal.Error() + `"}`))
+		w.Write([]byte(`{"error":"` + errInternal.Error() + `"}`))
 		return
 	}
 

@@ -5,14 +5,14 @@ import (
 	"net/http"
 	"strconv"
 
-	"book-service/internal/book"
+	"book-service/internal/admin"
 )
 
 type adminHandler struct {
-	service *book.AdminService
+	service *admin.AdminService
 }
 
-func NewAdminHandler(s *book.AdminService) *adminHandler {
+func newAdminHandler(s *admin.AdminService) *adminHandler {
 	return &adminHandler{service: s}
 }
 
@@ -83,7 +83,7 @@ func (h *adminHandler) DeleteGenre(w http.ResponseWriter, r *http.Request) {
 func (h *adminHandler) AddBook(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	var newBook book.NewBook
+	var newBook admin.NewBook
 	err := json.NewDecoder(r.Body).Decode(&newBook)
 	if err != nil {
 		httpError(w, err)
@@ -108,7 +108,7 @@ func (h *adminHandler) UpdateBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var newBook book.BookUpdate
+	var newBook admin.BookUpdate
 
 	err = json.NewDecoder(r.Body).Decode(&newBook)
 	if err != nil {
@@ -144,7 +144,7 @@ func (h *adminHandler) DeleteBook(w http.ResponseWriter, r *http.Request) {
 func (h *adminHandler) AddAuthor(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	var newAuthor book.NewAuthor
+	var newAuthor admin.NewAuthor
 
 	err := json.NewDecoder(r.Body).Decode(&newAuthor)
 	if err != nil {
@@ -170,7 +170,7 @@ func (h *adminHandler) UpdateAuthor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var newAuthor book.NewAuthor
+	var newAuthor admin.NewAuthor
 
 	err = json.NewDecoder(r.Body).Decode(&newAuthor)
 	if err != nil {
@@ -179,6 +179,20 @@ func (h *adminHandler) UpdateAuthor(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err = h.service.UpdateAuthor(r.Context(), authorId, newAuthor)
+	if err != nil {
+		httpError(w, err)
+		return
+	}
+}
+
+func (h *adminHandler) DeleteAuthor(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		httpError(w, errNumber)
+		return
+	}
+
+	err = h.service.DeleteAuthor(r.Context(), id)
 	if err != nil {
 		httpError(w, err)
 		return

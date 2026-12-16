@@ -4,18 +4,19 @@ import (
 	"context"
 )
 
-type BookRepository interface {
+type bookRepository interface {
 	GetBooks(ctx context.Context, filters []Filter, cursor, limit int) ([]Book, error)
 	GetBook(ctx context.Context, id int) (BookDetails, error)
 	GetGenres(ctx context.Context) ([]Genre, error)
 	AddRating(ctx context.Context, bookId, userId, rating int) error
+	DeleteRating(ctx context.Context, bookId, userId int) error
 }
 
 type BookService struct {
-	repo BookRepository
+	repo bookRepository
 }
 
-func NewBookService(r BookRepository) *BookService {
+func NewBookService(r bookRepository) *BookService {
 	return &BookService{repo: r}
 }
 
@@ -78,6 +79,14 @@ func (s *BookService) AddRating(ctx context.Context, bookId, userId, rating int)
 
 	err := s.repo.AddRating(ctx, bookId, userId, rating)
 	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (s *BookService) DeleteRating(ctx context.Context, bookId, userId int) error {
+	if err := s.repo.DeleteRating(ctx, bookId, userId); err != nil {
 		return err
 	}
 

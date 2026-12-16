@@ -1,18 +1,17 @@
-package book
+package admin
 
-import (
-	"context"
-)
+import "context"
 
 type adminRepository interface {
 	AddGenre(ctx context.Context, name string) error
 	UpdateGenre(ctx context.Context, genreId int, name string) error
 	DeleteGenre(ctx context.Context, genreId int) error
-	AddBook(ctx context.Context, event string, b NewBook) error
-	UpdateBook(ctx context.Context, event string, newBook BookUpdate) error
-	DeleteBook(ctx context.Context, event string, bookId int) error
+	AddBook(ctx context.Context, b NewBook, eventType string, event BookEvent) error
+	UpdateBook(ctx context.Context, b BookUpdate, eventType string, event BookEvent) error
+	DeleteBook(ctx context.Context, id int, eventType string, event BookDeleted) error
 	AddAuthor(ctx context.Context, newAuthor NewAuthor) error
 	UpdateAuthor(ctx context.Context, authorId int, newAuthor NewAuthor) error
+	DeleteAuthor(ctx context.Context, id int, eventType string, event AuthorDeleted) error
 }
 
 type AdminService struct {
@@ -60,7 +59,7 @@ func (s *AdminService) AddBook(ctx context.Context, b NewBook) error {
 		return ErrEmpty
 	}
 
-	err := s.repo.AddBook(ctx, "book.added", b)
+	err := s.repo.AddBook(ctx, b, "book.added", BookEvent{AuthorId: b.AuthorId, Name: b.Name})
 	if err != nil {
 		return err
 	}
@@ -68,8 +67,8 @@ func (s *AdminService) AddBook(ctx context.Context, b NewBook) error {
 	return nil
 }
 
-func (s *AdminService) UpdateBook(ctx context.Context, newBook BookUpdate) error {
-	err := s.repo.UpdateBook(ctx, "book.updated", newBook)
+func (s *AdminService) UpdateBook(ctx context.Context, b BookUpdate) error {
+	err := s.repo.UpdateBook(ctx, b, "book.updated", BookEvent{BookId: b.Id, AuthorId: b.AuthorId, Name: b.Name})
 	if err != nil {
 		return err
 	}
@@ -77,8 +76,8 @@ func (s *AdminService) UpdateBook(ctx context.Context, newBook BookUpdate) error
 	return nil
 }
 
-func (s *AdminService) DeleteBook(ctx context.Context, bookId int) error {
-	err := s.repo.DeleteBook(ctx, "book.deleted", bookId)
+func (s *AdminService) DeleteBook(ctx context.Context, id int) error {
+	err := s.repo.DeleteBook(ctx, id, "book.deleted", BookDeleted{BookId: id})
 	if err != nil {
 		return err
 	}
@@ -100,6 +99,15 @@ func (s *AdminService) AddAuthor(ctx context.Context, newAuthor NewAuthor) error
 
 func (s *AdminService) UpdateAuthor(ctx context.Context, authorId int, newAuthor NewAuthor) error {
 	err := s.repo.UpdateAuthor(ctx, authorId, newAuthor)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (s *AdminService) DeleteAuthor(ctx context.Context, id int) error {
+	err := s.repo.DeleteAuthor(ctx, id, "author.deleted", AuthorDeleted{AuthorId: id})
 	if err != nil {
 		return err
 	}

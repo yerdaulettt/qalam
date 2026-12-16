@@ -137,3 +137,12 @@ func (r *bookRepo) AddRating(ctx context.Context, bookId, userId, rating int) er
 
 	return nil
 }
+
+func (r *bookRepo) DeleteRating(ctx context.Context, bookId, userId int) error {
+	_, err := r.db.Exec(ctx, "delete from book_ratings where book_id = $1 and user_id = $2", bookId, userId)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
