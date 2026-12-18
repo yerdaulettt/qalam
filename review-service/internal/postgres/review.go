@@ -19,14 +19,14 @@ func NewReviewRepo(db *pgxpool.Pool) *reviewRepo {
 	return &reviewRepo{db: db}
 }
 
-func (r *reviewRepo) GetReviews(ctx context.Context, bookId int) ([]review.Review, error) {
+func (r *reviewRepo) GetReviews(ctx context.Context, bookId, cursor, limit int) ([]review.Review, error) {
 	query := `select r.id, r.content, u.username, r.book_id, coalesce(sum(rl.liked::int), 0) as likes from
 	reviews as r join users as u on r.user_id = u.id left join
-	review_likes as rl on r.id = rl.review_id where r.book_id = $1 group by r.id, u.id
+	review_likes as rl on r.id = rl.review_id where r.book_id = $1 and r.id >= $2 group by r.id, u.id limit $3
 	`
 	var reviews []review.Review
 
-	rows, err := r.db.Query(ctx, query, bookId)
+	rows, err := r.db.Query(ctx, query, bookId, cursor, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -70,15 +70,15 @@ func (r *reviewRepo) GetMyReviews(ctx context.Context, userId int) ([]review.Use
 	return reviews, nil
 }
 
-func (r *reviewRepo) GetUserReviews(ctx context.Context, username string) ([]review.UserReview, error) {
+func (r *reviewRepo) GetUserReviews(ctx context.Context, username string, cursor, limit int) ([]review.UserReview, error) {
 	query := `
 	select r.id, r.content, b.name, b.id, coalesce(sum(rl.liked::int), 0) as likes from
 	(books as b join reviews as r on b.id = r.book_id) join users as u on r.user_id = u.id
-	left join review_likes as rl on r.id = rl.review_id where u.username = $1 group by b.id, r.id
+	left join review_likes as rl on r.id = rl.review_id where u.username = $1 and r.id >= $2 group by b.id, r.id limit $3
 	`
 
 	var reviews []review.UserReview
-	rows, err := r.db.Query(ctx, query, username)
+	rows, err := r.db.Query(ctx, query, username, cursor, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -96,10 +96,10 @@ func (r *reviewRepo) GetUserReviews(ctx context.Context, username string) ([]rev
 	return reviews, nil
 }
 
-func (r *reviewRepo) AddReview(ctx context.Context, newReview review.ReviewReq) error {
+func (r *reviewRepo) AddReview(ctx context.Context, content string, userId, bookId int) error {
 	query := `insert into reviews (content, user_id, book_id) values ($1, $2, $3)`
 
-	_, err := r.db.Exec(ctx, query, newReview.Content, newReview.UserId, newReview.BookId)
+	_, err := r.db.Exec(ctx, query, content, userId, bookId)
 	if err != nil {
 		if err, ok := err.(*pgconn.PgError); ok {
 			if err.Code == "23503" {
@@ -130,25 +130,10 @@ func (r *reviewRepo) ReviewLike(ctx context.Context, reviewId, userId int, liked
 	return nil
 }
 
-func (r *reviewRepo) GetUserId(ctx context.Context, reviewId int) (int, error) {
-	var userId int
-
-	err := r.db.QueryRow(ctx, "select user_id from reviews where id = $1", reviewId).Scan(&userId)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return 0, review.ErrNotFound
-		}
-
-		return 0, err
-	}
-
-	return userId, nil
-}
-
-func (r *reviewRepo) UpdateReview(ctx context.Context, newReview review.ReviewUpdate) error {
+func (r *reviewRepo) UpdateReview(ctx context.Context, content string, id, userId int) error {
 	query := `update reviews set content = $1 where id = $2 and user_id = $3`
 
-	_, err := r.db.Exec(ctx, query, newReview.Content, newReview.ReviewId, newReview.UserId)
+	_, err := r.db.Exec(ctx, query, content, id, userId)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return review.ErrNotFound

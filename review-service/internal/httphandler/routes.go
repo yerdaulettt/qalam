@@ -3,24 +3,25 @@ package httphandler
 import (
 	"net/http"
 
+	"review-service/internal/admin"
 	"review-service/internal/review"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 )
 
-func NewReviewRouter(service *review.ReviewService, jwtSecret []byte) http.Handler {
-	r := chi.NewRouter()
+func GetRoutes(s *review.ReviewService, a *admin.AdminService, jwtSecret []byte) http.Handler {
+	reviewR := chi.NewRouter()
+	reviewH := newReviewHandler(s)
 
-	reviewH := newReviewHandler(service)
-
-	r.Group(func(r chi.Router) {
+	reviewR.Group(func(r chi.Router) {
 		r.HandleFunc("GET /books/{id}/reviews", reviewH.GetReviews)
 		r.HandleFunc("GET /users/{username}/reviews", reviewH.GetUserReviews)
 		r.HandleFunc("POST /reviews/{id}/reports", reviewH.ReportReview)
 	})
 
-	r.Group(func(r chi.Router) {
-		r.Use(JwtMiddleware(newJwtAuth(jwtSecret)))
+	reviewR.Group(func(r chi.Router) {
+		r.Use(jwtMiddleware(newJwtAuth(jwtSecret)))
 		r.HandleFunc("GET /my/reviews", reviewH.GetMyReviews)
 		r.HandleFunc("POST /books/{id}/reviews", reviewH.AddReview)
 		r.HandleFunc("PUT /reviews/{id}/likes", reviewH.ReviewLike)
@@ -28,20 +29,20 @@ func NewReviewRouter(service *review.ReviewService, jwtSecret []byte) http.Handl
 		r.HandleFunc("DELETE /reviews/{id}", reviewH.DeleteReview)
 	})
 
-	return r
-}
+	adminR := chi.NewRouter()
+	adminR.Use(jwtMiddleware(newJwtAuth(jwtSecret)))
+	adminR.Use(roleMiddleware("admin"))
+	adminH := newAdminHandler(a)
 
-func NewAdminRouter(service *review.AdminService, jwtSecret []byte) http.Handler {
+	adminR.HandleFunc("GET /reviews", adminH.GetAllReviews)
+	adminR.HandleFunc("DELETE /reviews/{id}", adminH.DeleteReview)
+	adminR.HandleFunc("GET /reports", adminH.GetReports)
+	adminR.HandleFunc("DELETE /reviews/{id}/reports", adminH.DeleteFakeReports)
+
 	r := chi.NewRouter()
-
-	r.Use(JwtMiddleware(newJwtAuth(jwtSecret)))
-	r.Use(RoleMiddleware("admin"))
-
-	adminH := newAdminHandler(service)
-	r.HandleFunc("GET /reviews", adminH.GetAllReviews)
-	r.HandleFunc("DELETE /reviews/{id}", adminH.DeleteReview)
-	r.HandleFunc("GET /reports", adminH.GetReports)
-	r.HandleFunc("DELETE /reviews/{id}/reports", adminH.DeleteFakeReports)
+	r.Use(middleware.Logger)
+	r.Mount("/api", reviewR)
+	r.Mount("/admin", adminR)
 
 	return r
 }

@@ -8,13 +8,13 @@ import (
 	"os/signal"
 	"time"
 
+	"review-service/internal/admin"
 	"review-service/internal/config"
 	"review-service/internal/httphandler"
 	"review-service/internal/postgres"
 	"review-service/internal/rabbitmq"
 	"review-service/internal/review"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/joho/godotenv"
 )
 
@@ -48,7 +48,7 @@ func main() {
 	reviewS := review.NewReviewService(reviewR)
 
 	adminR := postgres.NewAdminRepo(db)
-	adminS := review.NewAdminService(adminR)
+	adminS := admin.NewAdminService(adminR)
 
 	consume, err := mq.NewConsumer(ctx, "events", "review", []string{"book.*", "user.*"})
 	if err != nil {
@@ -57,15 +57,9 @@ func main() {
 	rConsumer := rabbitmq.NewReviewConsumer(consume, reviewS)
 	go rConsumer.DeleteBookId(ctx)
 
-	r := chi.NewRouter()
-	r.Use(httphandler.LogMiddleware)
-
-	r.Mount("/api", httphandler.NewReviewRouter(reviewS, cfg.JwtSecret))
-	r.Mount("/admin", httphandler.NewAdminRouter(adminS, cfg.JwtSecret))
-
 	server := &http.Server{
 		Addr:    ":8083",
-		Handler: r,
+		Handler: httphandler.GetRoutes(reviewS, adminS, cfg.JwtSecret),
 	}
 
 	go func() {

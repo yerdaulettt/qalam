@@ -1,4 +1,4 @@
-package fakes
+package fake
 
 import (
 	"context"
@@ -16,7 +16,7 @@ func NewFakeReview() *fakeReview {
 	return &fakeReview{Reviews: make(map[int]review.Review)}
 }
 
-func (f *fakeReview) GetReviews(ctx context.Context, bookId int) ([]review.Review, error) {
+func (f *fakeReview) GetReviews(ctx context.Context, bookId, cursor, limit int) ([]review.Review, error) {
 	return nil, nil
 }
 
@@ -24,13 +24,13 @@ func (f *fakeReview) GetMyReviews(ctx context.Context, userId int) ([]review.Use
 	return nil, nil
 }
 
-func (f *fakeReview) GetUserReviews(ctx context.Context, username string) ([]review.UserReview, error) {
+func (f *fakeReview) GetUserReviews(ctx context.Context, username string, cursor, limit int) ([]review.UserReview, error) {
 	return nil, nil
 }
 
-func (f *fakeReview) AddReview(ctx context.Context, newReview review.ReviewReq) error {
+func (f *fakeReview) AddReview(ctx context.Context, content string, userId, bookId int) error {
 	f.Id++
-	f.Reviews[f.Id] = review.Review{Id: f.Id, Content: newReview.Content, UserId: newReview.UserId, BookId: newReview.BookId}
+	f.Reviews[f.Id] = review.Review{Id: f.Id, Content: content, UserId: userId, BookId: bookId}
 
 	return nil
 }
@@ -49,30 +49,29 @@ func (f *fakeReview) ReviewLike(ctx context.Context, reviewId, userId int, liked
 	return nil
 }
 
-func (f *fakeReview) GetUserId(ctx context.Context, reviewId int) (int, error) {
-	u, ok := f.Reviews[reviewId]
-	if !ok {
-		return 0, review.ErrNotFound
-	}
-
-	return u.UserId, nil
-}
-
-func (f *fakeReview) UpdateReview(ctx context.Context, newReview review.ReviewUpdate) error {
-	r, ok := f.Reviews[newReview.ReviewId]
+func (f *fakeReview) UpdateReview(ctx context.Context, content string, id, userId int) error {
+	r, ok := f.Reviews[id]
 	if !ok {
 		return review.ErrNotFound
 	}
 
-	r.Content = newReview.Content
+	if r.UserId != userId {
+		return review.ErrNotFound
+	}
+
+	r.Content = content
 	f.Reviews[r.Id] = r
 
 	return nil
 }
 
 func (f *fakeReview) DeleteReview(ctx context.Context, reviewId, userId int) error {
-	_, ok := f.Reviews[reviewId]
+	r, ok := f.Reviews[reviewId]
 	if !ok {
+		return review.ErrNotFound
+	}
+
+	if r.UserId != userId {
 		return review.ErrNotFound
 	}
 

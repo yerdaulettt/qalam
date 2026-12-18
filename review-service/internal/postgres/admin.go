@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"review-service/internal/admin"
 	"review-service/internal/review"
 
 	"github.com/jackc/pgx/v5"
@@ -18,14 +19,14 @@ func NewAdminRepo(db *pgxpool.Pool) *adminRepo {
 	return &adminRepo{db: db}
 }
 
-func (r *adminRepo) GetAllReviews(ctx context.Context) ([]review.ReviewDetailAdmin, error) {
+func (r *adminRepo) GetAllReviews(ctx context.Context) ([]admin.ReviewDetailAdmin, error) {
 	query := `
 	select r.id, r.content, b.name, b.id, u.username, u.id from
 	reviews as r join books as b on r.book_id = b.id
 	join users as u on r.user_id = u.id
 	`
 
-	var reviews []review.ReviewDetailAdmin
+	var reviews []admin.ReviewDetailAdmin
 
 	rows, err := r.db.Query(ctx, query)
 	if err != nil {
@@ -34,7 +35,7 @@ func (r *adminRepo) GetAllReviews(ctx context.Context) ([]review.ReviewDetailAdm
 	defer rows.Close()
 
 	for rows.Next() {
-		var rev review.ReviewDetailAdmin
+		var rev admin.ReviewDetailAdmin
 
 		err := rows.Scan(&rev.Id, &rev.Content, &rev.BookName, &rev.BookId, &rev.Username, &rev.UserId)
 		if err != nil {
@@ -62,7 +63,7 @@ func (r *adminRepo) DeleteReview(ctx context.Context, reviewId int) error {
 	return nil
 }
 
-func (r *adminRepo) GetReports(ctx context.Context) ([]review.ReportDetail, error) {
+func (r *adminRepo) GetReports(ctx context.Context) ([]admin.ReportDetail, error) {
 	query := `
 	with rp as (select review_id, count(id) as total,
 	jsonb_agg(json_build_object('id', id, 'problem', problem, 'reported_at', reported_at)) as problems from reports group by review_id)
@@ -71,7 +72,7 @@ func (r *adminRepo) GetReports(ctx context.Context) ([]review.ReportDetail, erro
 	rp join reviews as r on rp.review_id = r.id join books as b on r.book_id = b.id join users as u on r.user_id = u.id
 	`
 
-	var reports []review.ReportDetail
+	var reports []admin.ReportDetail
 	rows, err := r.db.Query(ctx, query)
 	if err != nil {
 		return nil, err
@@ -79,7 +80,7 @@ func (r *adminRepo) GetReports(ctx context.Context) ([]review.ReportDetail, erro
 	defer rows.Close()
 
 	for rows.Next() {
-		var rep review.ReportDetail
+		var rep admin.ReportDetail
 
 		err := rows.Scan(&rep.ReviewId, &rep.ReviewContent, &rep.BookName, &rep.BookId, &rep.Username, &rep.UserId, &rep.Total, &rep.Reports)
 		if err != nil {

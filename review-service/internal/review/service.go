@@ -1,15 +1,16 @@
 package review
 
-import "context"
+import (
+	"context"
+)
 
 type reviewRepository interface {
-	GetReviews(ctx context.Context, bookId int) ([]Review, error)
+	GetReviews(ctx context.Context, bookId, cursor, limit int) ([]Review, error)
 	GetMyReviews(ctx context.Context, userId int) ([]UserReview, error)
-	GetUserReviews(ctx context.Context, username string) ([]UserReview, error)
-	AddReview(ctx context.Context, newReview ReviewReq) error
+	GetUserReviews(ctx context.Context, username string, cursor, limit int) ([]UserReview, error)
+	AddReview(ctx context.Context, content string, userId, bookId int) error
 	ReviewLike(ctx context.Context, reviewId, userId int, liked bool) error
-	GetUserId(ctx context.Context, reviewId int) (int, error)
-	UpdateReview(ctx context.Context, newReview ReviewUpdate) error
+	UpdateReview(ctx context.Context, content string, id, userId int) error
 	DeleteReview(ctx context.Context, reviewId, userId int) error
 	DeleteBookId(ctx context.Context, bookId int) error
 	UpdateBook(ctx context.Context, bookId int, name string) error
@@ -25,10 +26,24 @@ func NewReviewService(r reviewRepository) *ReviewService {
 	return &ReviewService{repo: r}
 }
 
-func (s *ReviewService) GetReviews(ctx context.Context, bookId int) ([]Review, error) {
-	r, err := s.repo.GetReviews(ctx, bookId)
+func (s *ReviewService) GetReviews(ctx context.Context, bookId int, cursor, limit int) (ReviewList, error) {
+	if limit < 5 {
+		limit = 5
+	} else if limit > 20 {
+		limit = 20
+	}
+
+	reviews, err := s.repo.GetReviews(ctx, bookId, cursor, limit+1)
 	if err != nil {
-		return nil, err
+		return ReviewList{}, err
+	}
+
+	var r ReviewList
+	if len(reviews) == limit+1 {
+		r.Reviews = reviews[:limit]
+		r.NextCursor = reviews[limit].Id
+	} else {
+		r.Reviews = reviews
 	}
 
 	return r, nil
@@ -43,21 +58,35 @@ func (s *ReviewService) GetMyReviews(ctx context.Context, userId int) ([]UserRev
 	return r, nil
 }
 
-func (s *ReviewService) GetUserReviews(ctx context.Context, username string) ([]UserReview, error) {
-	r, err := s.repo.GetUserReviews(ctx, username)
+func (s *ReviewService) GetUserReviews(ctx context.Context, username string, cursor, limit int) (UserReviews, error) {
+	if limit < 5 {
+		limit = 5
+	} else if limit > 20 {
+		limit = 20
+	}
+
+	reviews, err := s.repo.GetUserReviews(ctx, username, cursor, limit+1)
 	if err != nil {
-		return nil, err
+		return UserReviews{}, err
+	}
+
+	var r UserReviews
+	if len(reviews) == limit+1 {
+		r.Reviews = reviews[:limit]
+		r.NextCursor = reviews[limit].Id
+	} else {
+		r.Reviews = reviews
 	}
 
 	return r, nil
 }
 
-func (s *ReviewService) AddReview(ctx context.Context, newReview ReviewReq) error {
-	if newReview.Content == "" || newReview.BookId == 0 || newReview.UserId == 0 {
+func (s *ReviewService) AddReview(ctx context.Context, content string, userId, bookId int) error {
+	if content == "" || userId == 0 || bookId == 0 {
 		return ErrEmpty
 	}
 
-	if err := s.repo.AddReview(ctx, newReview); err != nil {
+	if err := s.repo.AddReview(ctx, content, userId, bookId); err != nil {
 		return err
 	}
 
@@ -73,21 +102,12 @@ func (s *ReviewService) ReviewLike(ctx context.Context, reviewId, userId int, li
 	return nil
 }
 
-func (s *ReviewService) UpdateReview(ctx context.Context, newReview ReviewUpdate) error {
-	if newReview.Content == "" {
+func (s *ReviewService) UpdateReview(ctx context.Context, content string, id, userId int) error {
+	if content == "" {
 		return ErrEmpty
 	}
 
-	correctUserId, err := s.repo.GetUserId(ctx, newReview.ReviewId)
-	if err != nil {
-		return err
-	}
-
-	if newReview.UserId != correctUserId {
-		return ErrUnauth
-	}
-
-	err = s.repo.UpdateReview(ctx, newReview)
+	err := s.repo.UpdateReview(ctx, content, id, userId)
 	if err != nil {
 		return err
 	}
@@ -96,16 +116,7 @@ func (s *ReviewService) UpdateReview(ctx context.Context, newReview ReviewUpdate
 }
 
 func (s *ReviewService) DeleteReview(ctx context.Context, reviewId, userId int) error {
-	correctUserId, err := s.repo.GetUserId(ctx, reviewId)
-	if err != nil {
-		return err
-	}
-
-	if userId != correctUserId {
-		return ErrUnauth
-	}
-
-	err = s.repo.DeleteReview(ctx, reviewId, userId)
+	err := s.repo.DeleteReview(ctx, reviewId, userId)
 	if err != nil {
 		return err
 	}

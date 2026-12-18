@@ -1,4 +1,4 @@
-package review
+package admin
 
 import "context"
 

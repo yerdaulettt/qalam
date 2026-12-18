@@ -2,7 +2,6 @@ package review
 
 import (
 	"errors"
-	"time"
 )
 
 var (
@@ -20,13 +19,9 @@ type Review struct {
 	Likes    int    `json:"likes"`
 }
 
-type ReviewDetailAdmin struct {
-	Id       int    `json:"id"`
-	Content  string `json:"content"`
-	BookName string `json:"book_name"`
-	BookId   int    `json:"book_id"`
-	Username string `json:"username"`
-	UserId   int    `json:"user_id"`
+type ReviewList struct {
+	Reviews    []Review `json:"reviews"`
+	NextCursor int      `json:"next_cursor"`
 }
 
 type UserReview struct {
@@ -37,33 +32,9 @@ type UserReview struct {
 	Likes    int    `json:"likes"`
 }
 
-type ReviewReq struct {
-	Content string `json:"content"`
-	UserId  int
-	BookId  int
-}
-
-type ReviewUpdate struct {
-	Content  string `json:"content"`
-	ReviewId int
-	UserId   int
-}
-
-type report struct {
-	Id         int       `json:"id"`
-	Problem    string    `json:"problem"`
-	ReportedAt time.Time `json:"reported_at"`
-}
-
-type ReportDetail struct {
-	ReviewId      int      `json:"review_id"`
-	ReviewContent string   `json:"review_content"`
-	BookName      string   `json:"book_name"`
-	BookId        int      `json:"book_id"`
-	Username      string   `json:"username"`
-	UserId        int      `json:"user_id"`
-	Total         int      `json:"total"`
-	Reports       []report `json:"reports"`
+type UserReviews struct {
+	Reviews    []UserReview `json:"reviews"`
+	NextCursor int          `json:"next_cursor"`
 }
 
 type Message struct {

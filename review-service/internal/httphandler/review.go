@@ -25,7 +25,21 @@ func (h *reviewHandler) GetReviews(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reviews, err := h.service.GetReviews(r.Context(), bookId)
+	query := r.URL.Query()
+
+	cursor, err := strconv.Atoi(query.Get("cursor"))
+	if err != nil && query.Has("cursor") {
+		errorResponse(w, errNumber)
+		return
+	}
+
+	limit, err := strconv.Atoi(query.Get("limit"))
+	if err != nil && query.Has("limit") {
+		errorResponse(w, errNumber)
+		return
+	}
+
+	reviews, err := h.service.GetReviews(r.Context(), bookId, cursor, limit)
 	if err != nil {
 		errorResponse(w, err)
 		return
@@ -42,7 +56,21 @@ func (h *reviewHandler) GetUserReviews(w http.ResponseWriter, r *http.Request) {
 
 	username := r.PathValue("username")
 
-	reviews, err := h.service.GetUserReviews(r.Context(), username)
+	query := r.URL.Query()
+
+	cursor, err := strconv.Atoi(query.Get("cursor"))
+	if err != nil && query.Has("cursor") {
+		errorResponse(w, errNumber)
+		return
+	}
+
+	limit, err := strconv.Atoi(query.Get("limit"))
+	if err != nil && query.Has("limit") {
+		errorResponse(w, errNumber)
+		return
+	}
+
+	reviews, err := h.service.GetUserReviews(r.Context(), username, cursor, limit)
 	if err != nil {
 		errorResponse(w, err)
 		return
@@ -90,17 +118,17 @@ func (h *reviewHandler) AddReview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var newReview review.ReviewReq
+	var newReview struct {
+		Content string `json:"content"`
+	}
+
 	err = json.NewDecoder(r.Body).Decode(&newReview)
 	if err != nil {
 		errorResponse(w, err)
 		return
 	}
 
-	newReview.UserId = userId
-	newReview.BookId = bookId
-
-	err = h.service.AddReview(r.Context(), newReview)
+	err = h.service.AddReview(r.Context(), newReview.Content, userId, bookId)
 	if err != nil {
 		errorResponse(w, err)
 		return
@@ -153,17 +181,17 @@ func (h *reviewHandler) UpdateReview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var newReview review.ReviewUpdate
+	var newReview struct {
+		Content string `json:"content"`
+	}
+
 	err = json.NewDecoder(r.Body).Decode(&newReview)
 	if err != nil {
 		errorResponse(w, err)
 		return
 	}
 
-	newReview.ReviewId = reviewId
-	newReview.UserId = userId
-
-	err = h.service.UpdateReview(r.Context(), newReview)
+	err = h.service.UpdateReview(r.Context(), newReview.Content, reviewId, userId)
 	if err != nil {
 		errorResponse(w, err)
 		return

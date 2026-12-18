@@ -5,14 +5,14 @@ import (
 	"net/http"
 	"strconv"
 
-	"review-service/internal/review"
+	"review-service/internal/admin"
 )
 
 type adminHandler struct {
-	service *review.AdminService
+	service *admin.AdminService
 }
 
-func newAdminHandler(s *review.AdminService) *adminHandler {
+func newAdminHandler(s *admin.AdminService) *adminHandler {
 	return &adminHandler{service: s}
 }
 
