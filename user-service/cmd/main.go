@@ -8,9 +8,10 @@ import (
 	"os/signal"
 	"time"
 
+	"user-service/internal/admin"
 	"user-service/internal/auth"
 	"user-service/internal/config"
-	"user-service/internal/httphandler"
+	"user-service/internal/handler"
 	"user-service/internal/postgres"
 	"user-service/internal/user"
 
@@ -38,18 +39,17 @@ func main() {
 	}
 	defer db.Close()
 
-	r := http.NewServeMux()
+	jwtAuth := auth.NewJwtAuth(cfg.JwtSecret, cfg.JwtAccessTtl, cfg.JwtRefreshTtl)
 
 	userR := postgres.NewUserRepo(db)
-	jwtAuth := auth.NewJwtAuth(cfg.JwtSecret, cfg.JwtAccessTtl, cfg.JwtRefreshTtl)
 	userS := user.NewUserService(userR, jwtAuth)
-	userRouter := httphandler.NewUserRouter(userS, jwtAuth)
 
-	r.Handle("/api/", http.StripPrefix("/api", userRouter))
+	adminR := postgres.NewAdminRepo(db)
+	adminS := admin.NewAdminService(adminR)
 
 	server := &http.Server{
 		Addr:    ":8081",
-		Handler: httphandler.LogMiddleware(r),
+		Handler: handler.GetRoutes(userS, adminS, jwtAuth),
 	}
 
 	go func() {

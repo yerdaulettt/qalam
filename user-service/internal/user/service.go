@@ -10,6 +10,8 @@ type userRepository interface {
 	GetUsernameStatus(ctx context.Context, username string) (bool, error)
 	Register(ctx context.Context, event string, u RegisterReq) (User, error)
 	GetMyProfile(ctx context.Context, userId int) (User, error)
+	UpdateMyProfile(ctx context.Context, u UserUpdate, eventType string, event UserEvent) error
+	DeleteMyProfile(ctx context.Context, userId int, eventType string, event UserDeleted) error
 }
 
 type jwtAuth interface {
@@ -28,7 +30,7 @@ func NewUserService(r userRepository, j jwtAuth) *UserService {
 
 func (s *UserService) Register(ctx context.Context, u RegisterReq) (User, error) {
 	if u.Name == "" || u.Username == "" || u.Password == "" {
-		return User{}, ErrEmptyFields
+		return User{}, ErrEmpty
 	}
 
 	if len(u.Password) < 8 {
@@ -64,17 +66,17 @@ func (s *UserService) Register(ctx context.Context, u RegisterReq) (User, error)
 	return newUser, nil
 }
 
-func (s *UserService) Login(ctx context.Context, ul UserLogin) (JwtTokens, error) {
-	if ul.Username == "" || ul.Password == "" {
-		return JwtTokens{}, ErrEmptyFields
+func (s *UserService) Login(ctx context.Context, username, password string) (JwtTokens, error) {
+	if username == "" || password == "" {
+		return JwtTokens{}, ErrEmpty
 	}
 
-	u, err := s.repo.GetUser(ctx, ul.Username)
+	u, err := s.repo.GetUser(ctx, username)
 	if err != nil {
 		return JwtTokens{}, err
 	}
 
-	err = checkPassword(u.Hash, ul.Password)
+	err = checkPassword(u.Hash, password)
 	if err != nil {
 		return JwtTokens{}, ErrIncorrectPassword
 	}
@@ -100,4 +102,37 @@ func (s *UserService) GetMyProfile(ctx context.Context, userId int) (User, error
 	}
 
 	return u, nil
+}
+
+func (s *UserService) UpdateMyProfile(ctx context.Context, u UserUpdate) error {
+	if u.Username == "" && u.Password == "" && u.Name == "" {
+		return ErrEmpty
+	}
+
+	if len(u.Password) > 8 {
+		hash, err := hashPassword(u.Password)
+		if err != nil {
+			return err
+		}
+
+		u.Password = hash
+	} else if u.Password != "" {
+		return ErrShortPassword
+	}
+
+	err := s.repo.UpdateMyProfile(ctx, u, "user.updated", UserEvent{UserId: u.Id, Username: u.Username})
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (s *UserService) DeleteMyProfile(ctx context.Context, userId int) error {
+	err := s.repo.DeleteMyProfile(ctx, userId, "user.deleted", UserDeleted{UserId: userId})
+	if err != nil {
+		return err
+	}
+
+	return nil
 }

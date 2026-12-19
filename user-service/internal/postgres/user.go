@@ -7,6 +7,7 @@ import (
 	"user-service/internal/user"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -68,6 +69,56 @@ func (r *userRepo) GetMyProfile(ctx context.Context, userId int) (user.User, err
 	return u, nil
 }
 
+func (r *userRepo) UpdateMyProfile(ctx context.Context, u user.UserUpdate, eventType string, event user.UserEvent) error {
+	t, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer t.Rollback(ctx)
+
+	columns := []string{}
+	params := []any{}
+
+	if u.Name != "" {
+		columns = append(columns, "name")
+		params = append(params, u.Name)
+	}
+
+	if u.Username != "" {
+		columns = append(columns, "username")
+		params = append(params, u.Username)
+	}
+
+	if u.Password != "" {
+		columns = append(columns, "hash")
+		params = append(params, u.Password)
+	}
+
+	q := updateHelper("users", columns)
+	params = append(params, u.Id)
+
+	_, err = t.Exec(ctx, q, params...)
+	if err != nil {
+		if err, ok := err.(*pgconn.PgError); ok && err.Code == "23505" {
+			return user.ErrUsername
+		}
+
+		return err
+	}
+
+	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", eventType, event)
+	if err != nil {
+		return err
+	}
+
+	err = t.Commit(ctx)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func (r *userRepo) Register(ctx context.Context, event string, newUser user.RegisterReq) (user.User, error) {
 	t, err := r.db.Begin(ctx)
 	if err != nil {
@@ -83,7 +134,7 @@ func (r *userRepo) Register(ctx context.Context, event string, newUser user.Regi
 		return user.User{}, err
 	}
 
-	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", event, user.UserAddedEvent{UserId: u.Id, Username: u.Username})
+	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", event, user.UserEvent{UserId: u.Id, Username: u.Username})
 	if err != nil {
 		return user.User{}, err
 	}
@@ -94,4 +145,29 @@ func (r *userRepo) Register(ctx context.Context, event string, newUser user.Regi
 	}
 
 	return u, nil
+}
+
+func (r *userRepo) DeleteMyProfile(ctx context.Context, userId int, eventType string, event user.UserDeleted) error {
+	t, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer t.Rollback(ctx)
+
+	_, err = t.Exec(ctx, "delete from users where id = $1", userId)
+	if err != nil {
+		return err
+	}
+
+	_, err = t.Exec(ctx, "insert into outbox (event_type, event) values ($1, $2)", eventType, event)
+	if err != nil {
+		return err
+	}
+
+	err = t.Commit(ctx)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }

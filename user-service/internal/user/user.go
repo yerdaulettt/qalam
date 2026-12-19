@@ -3,9 +3,7 @@ package user
 import "errors"
 
 var (
-	ErrEmptyFields       = errors.New("All fields required")
-	ErrIncorrectToken    = errors.New("Incorrect token")
-	ErrExpired           = errors.New("Token expired")
+	ErrEmpty             = errors.New("Empty value")
 	ErrNotFound          = errors.New("Not found")
 	ErrUsername          = errors.New("Username exists")
 	ErrShortPassword     = errors.New("Minimum password len is 8")
@@ -20,7 +18,9 @@ type User struct {
 	Role     string `json:"role"`
 }
 
-type UserLogin struct {
+type UserUpdate struct {
+	Id       int
+	Name     string `json:"name"`
 	Username string `json:"username"`
 	Password string `json:"password"`
 }
@@ -43,7 +43,11 @@ type RegisterReq struct {
 	Role     string `json:"role"`
 }
 
-type UserAddedEvent struct {
+type UserEvent struct {
 	UserId   int    `json:"user_id"`
 	Username string `json:"username"`
+}
+
+type UserDeleted struct {
+	UserId int `json:"user_id"`
 }

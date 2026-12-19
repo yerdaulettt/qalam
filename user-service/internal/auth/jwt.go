@@ -9,13 +9,6 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-type claims struct {
-	jwt.RegisteredClaims
-	UserId int
-	Role   string
-	Type   string
-}
-
 type JwtAuth struct {
 	secret     []byte
 	accessTtl  time.Duration
@@ -33,7 +26,7 @@ func NewJwtAuth(s []byte, aTtl, rTtl time.Duration) *JwtAuth {
 func (j *JwtAuth) ParseToken(tokenString string) (*claims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &claims{}, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, user.ErrIncorrectToken
+			return nil, ErrIncorrectToken
 		}
 
 		return j.secret, nil
@@ -41,15 +34,15 @@ func (j *JwtAuth) ParseToken(tokenString string) (*claims, error) {
 
 	if err != nil {
 		if errors.Is(err, jwt.ErrTokenExpired) {
-			return nil, user.ErrExpired
+			return nil, ErrExpired
 		}
 
-		return nil, user.ErrIncorrectToken
+		return nil, ErrIncorrectToken
 	}
 
 	tokenClaims, ok := token.Claims.(*claims)
 	if !ok || !token.Valid {
-		return nil, user.ErrIncorrectToken
+		return nil, ErrIncorrectToken
 	}
 
 	return tokenClaims, nil
@@ -121,12 +114,12 @@ func (j *JwtAuth) RefreshAccess(refresh string) (string, error) {
 	}
 
 	if claims.Type != "refresh" {
-		return "", user.ErrIncorrectToken
+		return "", ErrIncorrectToken
 	}
 
 	access, err := j.newAccessToken(claims.UserId, claims.Role)
 	if err != nil {
-		return "", user.ErrIncorrectToken
+		return "", ErrIncorrectToken
 	}
 
 	return access, nil

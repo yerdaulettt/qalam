@@ -1,4 +1,4 @@
-package fakes
+package fake
 
 import (
 	"context"
@@ -52,4 +52,12 @@ func (f *userRepo) Register(ctx context.Context, event string, u user.RegisterRe
 
 func (f *userRepo) GetMyProfile(ctx context.Context, userId int) (user.User, error) {
 	return user.User{}, nil
+}
+
+func (f *userRepo) UpdateMyProfile(ctx context.Context, u user.UserUpdate, eventType string, event user.UserEvent) error {
+	return nil
+}
+
+func (f *userRepo) DeleteMyProfile(ctx context.Context, userId int, eventType string, event user.UserDeleted) error {
+	return nil
 }
