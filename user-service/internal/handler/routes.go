@@ -34,6 +34,7 @@ func GetRoutes(s *user.UserService, a *admin.AdminService, j *auth.JwtAuth) http
 	adminH := newAdminHandler(a)
 
 	adminR.HandleFunc("GET /users", adminH.GetUsers)
+	adminR.HandleFunc("DELETE /users/{id}", adminH.DeleteUser)
 
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)

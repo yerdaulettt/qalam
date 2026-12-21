@@ -43,3 +43,16 @@ func (h *adminHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 }
+
+func (h *adminHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		httpError(w, errNumber)
+		return
+	}
+
+	err = h.service.DeleteUser(r.Context(), id)
+	if err != nil {
+		httpError(w, err)
+	}
+}

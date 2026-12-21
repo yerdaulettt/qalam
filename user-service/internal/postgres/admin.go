@@ -39,3 +39,16 @@ func (r *adminRepo) GetUsers(ctx context.Context, cursor, limit int) ([]user.Use
 
 	return users, nil
 }
+
+func (r *adminRepo) DeleteUser(ctx context.Context, id int) error {
+	res, err := r.db.Exec(ctx, "delete from users where id = $1", id)
+	if err != nil {
+		return err
+	}
+
+	if res.RowsAffected() == 0 {
+		return user.ErrNotFound
+	}
+
+	return nil
+}

@@ -6,30 +6,31 @@ import (
 	"user-service/internal/user"
 )
 
-type testUser struct {
+type TestUser struct {
 	user.User
-	hash string
+	Hash string
 }
 
 type userRepo struct {
-	users map[string]testUser
+	usernames map[string]TestUser
+	Users     map[int]TestUser
 }
 
 func NewUserRepo() *userRepo {
-	return &userRepo{users: make(map[string]testUser)}
+	return &userRepo{usernames: make(map[string]TestUser), Users: make(map[int]TestUser)}
 }
 
 func (f *userRepo) GetUser(ctx context.Context, username string) (user.UserVerify, error) {
-	u, ok := f.users[username]
+	u, ok := f.usernames[username]
 	if !ok {
 		return user.UserVerify{}, user.ErrNotFound
 	}
 
-	return user.UserVerify{Id: u.Id, Role: u.Role, Hash: u.hash}, nil
+	return user.UserVerify{Id: u.Id, Role: u.Role, Hash: u.Hash}, nil
 }
 
 func (f *userRepo) GetUsernameStatus(ctx context.Context, username string) (bool, error) {
-	u, ok := f.users[username]
+	u, ok := f.usernames[username]
 	if !ok {
 		return true, nil
 	}
@@ -42,19 +43,39 @@ func (f *userRepo) GetUsernameStatus(ctx context.Context, username string) (bool
 }
 
 func (f *userRepo) Register(ctx context.Context, event string, u user.RegisterReq) (user.User, error) {
-	newUser := user.User{Id: len(f.users) + 1, Name: u.Name, Username: u.Username, Role: u.Role}
-	tu := testUser{User: newUser, hash: u.Password}
+	newUser := user.User{Id: len(f.usernames) + 1, Name: u.Name, Username: u.Username, Role: u.Role}
+	tu := TestUser{User: newUser, Hash: u.Password}
 
-	f.users[u.Username] = tu
+	f.usernames[u.Username] = tu
 
 	return newUser, nil
 }
 
 func (f *userRepo) GetMyProfile(ctx context.Context, userId int) (user.User, error) {
-	return user.User{}, nil
+	u, ok := f.Users[userId]
+	if !ok {
+		return user.User{}, user.ErrNotFound
+	}
+
+	return u.User, nil
 }
 
 func (f *userRepo) UpdateMyProfile(ctx context.Context, u user.UserUpdate, eventType string, event user.UserEvent) error {
+	uu, ok := f.Users[u.Id]
+	if !ok {
+		return user.ErrNotFound
+	}
+
+	if u.Name != "" {
+		uu.Name = u.Name
+	} else if u.Username != "" {
+		uu.Username = u.Username
+	} else if u.Password != "" {
+		uu.Hash = u.Password
+	}
+
+	f.Users[u.Id] = uu
+
 	return nil
 }
 

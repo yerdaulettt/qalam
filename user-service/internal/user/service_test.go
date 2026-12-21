@@ -8,6 +8,8 @@ import (
 	"user-service/internal/auth"
 	"user-service/internal/fake"
 	"user-service/internal/user"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 func TestRegister(t *testing.T) {
@@ -67,6 +69,69 @@ func TestLogin(t *testing.T) {
 			_, err := service.Login(t.Context(), tt.username, tt.password)
 			if !errors.Is(err, tt.err) {
 				t.Errorf("Error %v, correct %v", err, tt.err)
+			}
+		})
+	}
+}
+
+func TestGetMyProfile(t *testing.T) {
+	repo := fake.NewUserRepo()
+	service := user.NewUserService(repo, nil)
+
+	repo.Users[1] = fake.TestUser{User: user.User{Id: 1, Name: "Test", Username: "test"}}
+
+	tests := []struct {
+		id  int
+		err error
+	}{
+		{id: 1, err: nil},
+		{id: 2, err: user.ErrNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			u, err := service.GetMyProfile(t.Context(), tt.id)
+			if !errors.Is(err, tt.err) {
+				t.Errorf("Error %v, correct %v", err, tt.err)
+			}
+
+			if u.Id != 0 && u.Id != tt.id {
+				t.Errorf("Error %v, correct %v", u.Id, tt.id)
+			}
+		})
+	}
+}
+
+func TestUpdateMyProfile(t *testing.T) {
+	repo := fake.NewUserRepo()
+	service := user.NewUserService(repo, nil)
+
+	repo.Users[1] = fake.TestUser{User: user.User{Id: 1}}
+
+	tests := []struct {
+		u   user.UserUpdate
+		err error
+	}{
+		{u: user.UserUpdate{Id: 1}, err: user.ErrEmpty},
+		{u: user.UserUpdate{Id: 1, Name: "Test"}, err: nil},
+		{u: user.UserUpdate{Id: 2, Name: "Test"}, err: user.ErrNotFound},
+		{u: user.UserUpdate{Id: 1, Password: "123"}, err: user.ErrShortPassword},
+		{u: user.UserUpdate{Id: 1, Password: "12345678910"}, err: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			err := service.UpdateMyProfile(t.Context(), tt.u)
+			if !errors.Is(err, tt.err) {
+				t.Errorf("Error %v, correct %v", err, tt.err)
+			}
+
+			u, ok := repo.Users[tt.u.Id]
+			if ok && len(tt.u.Password) > 8 {
+				err = bcrypt.CompareHashAndPassword([]byte(u.Hash), []byte(tt.u.Password))
+				if err != nil {
+					t.Error(err)
+				}
 			}
 		})
 	}

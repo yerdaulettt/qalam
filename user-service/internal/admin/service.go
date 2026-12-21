@@ -8,6 +8,7 @@ import (
 
 type adminRepository interface {
 	GetUsers(ctx context.Context, cursor, limit int) ([]user.User, error)
+	DeleteUser(ctx context.Context, id int) error
 }
 
 type AdminService struct {
@@ -39,4 +40,12 @@ func (s *AdminService) GetUsers(ctx context.Context, cursor, limit int) (UserLis
 	}
 
 	return u, nil
+}
+
+func (s *AdminService) DeleteUser(ctx context.Context, id int) error {
+	if err := s.repo.DeleteUser(ctx, id); err != nil {
+		return err
+	}
+
+	return nil
 }

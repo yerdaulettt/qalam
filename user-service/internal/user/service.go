@@ -82,6 +82,9 @@ func (s *UserService) Login(ctx context.Context, username, password string) (Jwt
 	}
 
 	tokens, err := s.jwtHelper.NewTokens(u.Id, u.Role)
+	if err != nil {
+		return JwtTokens{}, err
+	}
 
 	return tokens, nil
 }
