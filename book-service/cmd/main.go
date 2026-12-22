@@ -11,7 +11,7 @@ import (
 	"book-service/internal/admin"
 	"book-service/internal/book"
 	"book-service/internal/config"
-	"book-service/internal/httphandler"
+	"book-service/internal/handler"
 	"book-service/internal/postgres"
 
 	"github.com/joho/godotenv"
@@ -46,7 +46,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:    ":8082",
-		Handler: httphandler.GetRoutes(bookS, adminS, cfg.JwtSecret),
+		Handler: handler.GetRoutes(bookS, adminS, cfg.JwtSecret),
 	}
 
 	go func() {

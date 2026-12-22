@@ -18,12 +18,6 @@ type BookUpdate struct {
 	AuthorId    int    `json:"author_id"`
 }
 
-type NewAuthor struct {
-	Name    string `json:"name"`
-	Surname string `json:"surname"`
-	About   string `json:"about"`
-}
-
 type BookDeleted struct {
 	BookId int `json:"book_id"`
 }

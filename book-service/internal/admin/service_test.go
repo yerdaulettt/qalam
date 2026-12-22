@@ -155,6 +155,31 @@ func TestAddBook(t *testing.T) {
 	}
 }
 
+func TestUpdateBook(t *testing.T) {
+	repo := fake.NewAdminRepo()
+	service := admin.NewAdminService(repo)
+
+	repo.Books[1] = book.BookDetails{}
+
+	tests := []struct {
+		b   admin.BookUpdate
+		err error
+	}{
+		{err: admin.ErrEmpty},
+		{b: admin.BookUpdate{Id: 1, Name: "A"}, err: nil},
+		{b: admin.BookUpdate{Id: 2, Name: "A"}, err: book.ErrNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			err := service.UpdateBook(t.Context(), tt.b)
+			if !errors.Is(err, tt.err) {
+				t.Errorf("Error %v, correct %v", err, tt.err)
+			}
+		})
+	}
+}
+
 func TestDeleteBook(t *testing.T) {
 	repo := fake.NewAdminRepo()
 	service := admin.NewAdminService(repo)
@@ -194,20 +219,22 @@ func TestAddAuthor(t *testing.T) {
 	service := admin.NewAdminService(repo)
 
 	tests := []struct {
-		author admin.NewAuthor
-		err    error
+		name    string
+		surname string
+		about   string
+		err     error
 	}{
-		{author: admin.NewAuthor{}, err: admin.ErrEmpty},
-		{author: admin.NewAuthor{Name: "Test"}, err: admin.ErrEmpty},
-		{author: admin.NewAuthor{Surname: "Test"}, err: admin.ErrEmpty},
-		{author: admin.NewAuthor{About: "Test"}, err: admin.ErrEmpty},
-		{author: admin.NewAuthor{Name: "Test", Surname: "Test"}, err: admin.ErrEmpty},
-		{author: admin.NewAuthor{Name: "Test", Surname: "Test", About: "Test"}, err: nil},
+		{err: admin.ErrEmpty},
+		{name: "Test", err: admin.ErrEmpty},
+		{surname: "Test", err: admin.ErrEmpty},
+		{about: "Test", err: admin.ErrEmpty},
+		{name: "Test", surname: "Test", err: admin.ErrEmpty},
+		{name: "Test", surname: "Test", about: "Test", err: nil},
 	}
 
 	for _, tt := range tests {
 		t.Run("", func(t *testing.T) {
-			err := service.AddAuthor(t.Context(), tt.author)
+			err := service.AddAuthor(t.Context(), tt.name, tt.surname, tt.about)
 			if !errors.Is(err, tt.err) {
 				t.Errorf("Error %v, correct %v", err, tt.err)
 			}
@@ -217,8 +244,61 @@ func TestAddAuthor(t *testing.T) {
 			}
 
 			a := repo.Authors[repo.Id]
-			if a.Name != tt.author.Name || a.Surname != tt.author.Surname || a.About != tt.author.About {
-				t.Errorf("Error %v, correct %v", a, tt.author)
+			if a.Name != tt.name || a.Surname != tt.surname || a.About != tt.about {
+				t.Errorf("Error %v, correct %v", a, tt.name)
+			}
+		})
+	}
+}
+
+func TestUpdateAuthor(t *testing.T) {
+	repo := fake.NewAdminRepo()
+	service := admin.NewAdminService(repo)
+
+	repo.Authors[1] = book.Author{Id: 1}
+
+	tests := []struct {
+		id      int
+		name    string
+		surname string
+		about   string
+		err     error
+	}{
+		{err: admin.ErrEmpty},
+		{id: 1, name: "A", err: nil},
+		{id: 2, name: "A", err: book.ErrNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			err := service.UpdateAuthor(t.Context(), tt.id, tt.name, tt.surname, tt.about)
+			if !errors.Is(err, tt.err) {
+				t.Errorf("Error %v, correct %v", err, tt.err)
+			}
+		})
+	}
+}
+
+func TestDeleteAuthor(t *testing.T) {
+	repo := fake.NewAdminRepo()
+	service := admin.NewAdminService(repo)
+
+	repo.Authors[1] = book.Author{Id: 1}
+
+	tests := []struct {
+		id  int
+		err error
+	}{
+		{id: 1, err: nil},
+		{id: 1, err: book.ErrNotFound},
+		{id: 2, err: book.ErrNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			err := service.DeleteAuthor(t.Context(), tt.id)
+			if !errors.Is(err, tt.err) {
+				t.Errorf("Error %v, correct %v", err, tt.err)
 			}
 		})
 	}

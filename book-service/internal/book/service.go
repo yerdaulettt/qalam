@@ -5,7 +5,7 @@ import (
 )
 
 type bookRepository interface {
-	GetBooks(ctx context.Context, filters []Filter, cursor, limit int) ([]Book, error)
+	GetBooks(ctx context.Context, f BookFilter, cursor, limit int) ([]Book, error)
 	GetBook(ctx context.Context, id int) (BookDetails, error)
 	GetGenres(ctx context.Context) ([]Genre, error)
 	AddRating(ctx context.Context, bookId, userId, rating int) error
@@ -20,30 +20,19 @@ func NewBookService(r bookRepository) *BookService {
 	return &BookService{repo: r}
 }
 
-func (s *BookService) GetBooks(ctx context.Context, filters []Filter, cursor, limit int) (BookList, error) {
-	columns := map[string]bool{
-		"author_name":    true,
-		"author_surname": true,
-		"rating":         true,
-	}
-
-	for _, f := range filters {
-		if !columns[f.Column] {
-			return BookList{}, ErrFilter
-		}
-	}
-
-	if limit < 1 || limit > 20 {
+func (s *BookService) GetBooks(ctx context.Context, f BookFilter, cursor, limit int) (BookList, error) {
+	if limit < 5 {
+		limit = 5
+	} else if limit > 20 {
 		limit = 20
 	}
 
-	books, err := s.repo.GetBooks(ctx, filters, cursor, limit+1)
+	books, err := s.repo.GetBooks(ctx, f, cursor, limit+1)
 	if err != nil {
 		return BookList{}, err
 	}
 
 	var b BookList
-
 	if len(books) == limit+1 {
 		b.Books = books[:limit]
 		b.NextCursor = books[limit].Id

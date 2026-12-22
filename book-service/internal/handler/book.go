@@ -1,4 +1,4 @@
-package httphandler
+package handler
 
 import (
 	"encoding/json"
@@ -31,7 +31,15 @@ func (h *bookHandler) GetBooks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	books, err := h.service.GetBooks(r.Context(), getFilters(r.URL.Query()), cursor, limit)
+	var f book.BookFilter
+	authorId, err := strconv.Atoi(query.Get("author_id"))
+	if err != nil && query.Has("author_id") {
+		httpError(w, errNumber)
+		return
+	}
+	f.AuthorId = authorId
+
+	books, err := h.service.GetBooks(r.Context(), f, cursor, limit)
 	if err != nil {
 		httpError(w, err)
 		return

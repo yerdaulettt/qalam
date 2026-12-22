@@ -3,6 +3,8 @@ package postgres
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 
 	"book-service/internal/book"
 
@@ -19,8 +21,8 @@ func NewBookRepo(db *pgxpool.Pool) *bookRepo {
 	return &bookRepo{db: db}
 }
 
-func (r *bookRepo) GetBooks(ctx context.Context, filters []book.Filter, cursor, limit int) ([]book.Book, error) {
-	query := `
+func (r *bookRepo) GetBooks(ctx context.Context, f book.BookFilter, cursor, limit int) ([]book.Book, error) {
+	q := `
 	with book_details as (
 		select b.id, b.name, b.author_id, coalesce(avg(br.rating)::int, 0) as rating, count(br.rating), jsonb_agg_strict(to_jsonb(g)) as genre from
 		(books as b left join book_genres as bg on b.id = bg.book_id)
@@ -30,27 +32,25 @@ func (r *bookRepo) GetBooks(ctx context.Context, filters []book.Filter, cursor, 
 	select bd.id, bd.name, a.id, a.name, a.surname, bd.rating, bd.count, bd.genre from book_details as bd join authors as a on bd.author_id = a.id
 	`
 
-	columns := map[string]string{
-		"author_name":    "a.name",
-		"author_surname": "a.surname",
+	filters := []string{}
+	params := []any{}
+
+	if f.AuthorId != 0 {
+		filters = append(filters, fmt.Sprintf("a.id = $%d", len(params)+1))
+		params = append(params, f.AuthorId)
 	}
 
-	q, params := filterHelper(query, filters, columns)
+	filters = append(filters, fmt.Sprintf("bd.id >= $%d", len(params)+1))
+	params = append(params, cursor)
 
-	if cursor == 0 && len(params) == 0 {
-		q += " order by bd.id limit $1"
-		params = append(params, limit)
-	} else if cursor == 0 && len(params) != 0 {
-		q += " order by bd.id limit $2"
-		params = append(params, limit)
-	} else {
-		q += " and bd.id >= $2 order by bd.id limit $3"
-		params = append(params, cursor, limit)
-	}
+	var b strings.Builder
+	b.WriteString(q)
+	fmt.Fprintf(&b, "where %s limit $%d", strings.Join(filters, " and "), len(params)+1)
+	params = append(params, limit)
 
 	var books []book.Book
 
-	rows, err := r.db.Query(ctx, q, params...)
+	rows, err := r.db.Query(ctx, b.String(), params...)
 	if err != nil {
 		return nil, err
 	}

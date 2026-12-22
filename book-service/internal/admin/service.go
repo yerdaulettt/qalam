@@ -4,13 +4,13 @@ import "context"
 
 type adminRepository interface {
 	AddGenre(ctx context.Context, name string) error
-	UpdateGenre(ctx context.Context, genreId int, name string) error
-	DeleteGenre(ctx context.Context, genreId int) error
+	UpdateGenre(ctx context.Context, id int, name string) error
+	DeleteGenre(ctx context.Context, id int) error
 	AddBook(ctx context.Context, b NewBook, eventType string, event BookEvent) error
 	UpdateBook(ctx context.Context, b BookUpdate, eventType string, event BookEvent) error
 	DeleteBook(ctx context.Context, id int, eventType string, event BookDeleted) error
-	AddAuthor(ctx context.Context, newAuthor NewAuthor) error
-	UpdateAuthor(ctx context.Context, authorId int, newAuthor NewAuthor) error
+	AddAuthor(ctx context.Context, name, surname, about string) error
+	UpdateAuthor(ctx context.Context, id int, name, surname, about string) error
 	DeleteAuthor(ctx context.Context, id int, eventType string, event AuthorDeleted) error
 }
 
@@ -34,20 +34,20 @@ func (s *AdminService) AddGenre(ctx context.Context, name string) error {
 	return nil
 }
 
-func (s *AdminService) UpdateGenre(ctx context.Context, genreId int, name string) error {
+func (s *AdminService) UpdateGenre(ctx context.Context, id int, name string) error {
 	if name == "" {
 		return ErrEmpty
 	}
 
-	if err := s.repo.UpdateGenre(ctx, genreId, name); err != nil {
+	if err := s.repo.UpdateGenre(ctx, id, name); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func (s *AdminService) DeleteGenre(ctx context.Context, genreId int) error {
-	if err := s.repo.DeleteGenre(ctx, genreId); err != nil {
+func (s *AdminService) DeleteGenre(ctx context.Context, id int) error {
+	if err := s.repo.DeleteGenre(ctx, id); err != nil {
 		return err
 	}
 
@@ -68,6 +68,10 @@ func (s *AdminService) AddBook(ctx context.Context, b NewBook) error {
 }
 
 func (s *AdminService) UpdateBook(ctx context.Context, b BookUpdate) error {
+	if b.Name == "" && b.Description == "" && b.AuthorId == 0 {
+		return ErrEmpty
+	}
+
 	err := s.repo.UpdateBook(ctx, b, "book.updated", BookEvent{BookId: b.Id, AuthorId: b.AuthorId, Name: b.Name})
 	if err != nil {
 		return err
@@ -85,20 +89,24 @@ func (s *AdminService) DeleteBook(ctx context.Context, id int) error {
 	return nil
 }
 
-func (s *AdminService) AddAuthor(ctx context.Context, newAuthor NewAuthor) error {
-	if newAuthor.Name == "" || newAuthor.Surname == "" || newAuthor.About == "" {
+func (s *AdminService) AddAuthor(ctx context.Context, name, surname, about string) error {
+	if name == "" || surname == "" || about == "" {
 		return ErrEmpty
 	}
 
-	if err := s.repo.AddAuthor(ctx, newAuthor); err != nil {
+	if err := s.repo.AddAuthor(ctx, name, surname, about); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func (s *AdminService) UpdateAuthor(ctx context.Context, authorId int, newAuthor NewAuthor) error {
-	err := s.repo.UpdateAuthor(ctx, authorId, newAuthor)
+func (s *AdminService) UpdateAuthor(ctx context.Context, id int, name, surname, about string) error {
+	if name == "" && surname == "" && about == "" {
+		return ErrEmpty
+	}
+
+	err := s.repo.UpdateAuthor(ctx, id, name, surname, about)
 	if err != nil {
 		return err
 	}

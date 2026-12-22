@@ -90,6 +90,10 @@ func (s *UserService) Login(ctx context.Context, username, password string) (Jwt
 }
 
 func (s *UserService) TokenRefresh(ctx context.Context, refresh string) (string, error) {
+	if refresh == "" {
+		return "", ErrEmpty
+	}
+
 	access, err := s.jwtHelper.RefreshAccess(refresh)
 	if err != nil {
 		return "", err

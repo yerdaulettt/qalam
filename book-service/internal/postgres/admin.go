@@ -29,10 +29,10 @@ func (r *adminRepo) AddGenre(ctx context.Context, name string) error {
 	return nil
 }
 
-func (r *adminRepo) UpdateGenre(ctx context.Context, genreId int, name string) error {
+func (r *adminRepo) UpdateGenre(ctx context.Context, id int, name string) error {
 	query := "update genres set name = $1 where id = $2"
 
-	res, err := r.db.Exec(ctx, query, name, genreId)
+	res, err := r.db.Exec(ctx, query, name, id)
 	if err != nil {
 		return err
 	}
@@ -44,10 +44,10 @@ func (r *adminRepo) UpdateGenre(ctx context.Context, genreId int, name string) e
 	return nil
 }
 
-func (r *adminRepo) DeleteGenre(ctx context.Context, genreId int) error {
+func (r *adminRepo) DeleteGenre(ctx context.Context, id int) error {
 	query := "delete from genres where id = $1"
 
-	res, err := r.db.Exec(ctx, query, genreId)
+	res, err := r.db.Exec(ctx, query, id)
 	if err != nil {
 		return err
 	}
@@ -192,8 +192,8 @@ func (r *adminRepo) DeleteBook(ctx context.Context, id int, eventType string, ev
 	return nil
 }
 
-func (r *adminRepo) AddAuthor(ctx context.Context, newAuthor admin.NewAuthor) error {
-	_, err := r.db.Exec(ctx, "insert into authors (name, surname, about) values ($1, $2, $3)", newAuthor.Name, newAuthor.Surname, newAuthor.About)
+func (r *adminRepo) AddAuthor(ctx context.Context, name, surname, about string) error {
+	_, err := r.db.Exec(ctx, "insert into authors (name, surname, about) values ($1, $2, $3)", name, surname, about)
 	if err != nil {
 		return err
 	}
@@ -201,26 +201,26 @@ func (r *adminRepo) AddAuthor(ctx context.Context, newAuthor admin.NewAuthor) er
 	return nil
 }
 
-func (r *adminRepo) UpdateAuthor(ctx context.Context, authorId int, newAuthor admin.NewAuthor) error {
+func (r *adminRepo) UpdateAuthor(ctx context.Context, id int, name, surname, about string) error {
 	columns := []string{}
 	params := []any{}
 
-	if newAuthor.Name != "" {
+	if name != "" {
 		columns = append(columns, "name")
-		params = append(params, newAuthor.Name)
+		params = append(params, name)
 	}
 
-	if newAuthor.Surname != "" {
+	if surname != "" {
 		columns = append(columns, "surname")
-		params = append(params, newAuthor.Surname)
+		params = append(params, surname)
 	}
 
-	if newAuthor.About != "" {
+	if about != "" {
 		columns = append(columns, "about")
-		params = append(params, newAuthor.About)
+		params = append(params, about)
 	}
 
-	params = append(params, authorId)
+	params = append(params, id)
 	query := updateHelper("authors", columns)
 
 	res, err := r.db.Exec(ctx, query, params...)

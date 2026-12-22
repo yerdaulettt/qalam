@@ -80,5 +80,12 @@ func (f *userRepo) UpdateMyProfile(ctx context.Context, u user.UserUpdate, event
 }
 
 func (f *userRepo) DeleteMyProfile(ctx context.Context, userId int, eventType string, event user.UserDeleted) error {
+	_, ok := f.Users[userId]
+	if !ok {
+		return user.ErrNotFound
+	}
+
+	delete(f.Users, userId)
+
 	return nil
 }

@@ -42,8 +42,6 @@ type Author struct {
 	About   string `json:"about"`
 }
 
-type Filter struct {
-	Column    string
-	Operation string
-	Value     string
+type BookFilter struct {
+	AuthorId int
 }

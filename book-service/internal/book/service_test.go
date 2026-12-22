@@ -8,11 +8,54 @@ import (
 	"book-service/internal/fake"
 )
 
+func TestGetBooks(t *testing.T) {
+	repo := fake.NewBookRepo()
+	service := book.NewBookService(repo)
+
+	var books []book.Book
+	for i := range 30 {
+		books = append(books, book.Book{Id: i + 1})
+	}
+
+	tests := []struct {
+		cursor       int
+		limit        int
+		nextCursor   int
+		correctLimit int
+		books        []book.Book
+	}{
+		{limit: 0, correctLimit: 5, nextCursor: 6, books: books},
+		{limit: 4, correctLimit: 5, nextCursor: 6, books: books},
+		{cursor: 6, limit: 0, correctLimit: 5, nextCursor: 11, books: books},
+		{cursor: 27, limit: 10, correctLimit: 4, nextCursor: 0, books: books},
+		{limit: 100, correctLimit: 20, nextCursor: 21, books: books},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			repo.Books = tt.books
+
+			b, err := service.GetBooks(t.Context(), book.BookFilter{}, tt.cursor, tt.limit)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(b.Books) != tt.correctLimit {
+				t.Errorf("Error %v, correct %v", len(b.Books), tt.correctLimit)
+			}
+
+			if b.NextCursor != tt.nextCursor {
+				t.Errorf("Error %v, correct %v", b.NextCursor, tt.nextCursor)
+			}
+		})
+	}
+}
+
 func TestGetBook(t *testing.T) {
 	repo := fake.NewBookRepo()
 	service := book.NewBookService(repo)
 
-	repo.Books[1] = book.Book{Id: 1}
+	repo.Books = []book.Book{{Id: 1}}
 
 	tests := []struct {
 		id  int
@@ -51,7 +94,11 @@ func TestGetGenres(t *testing.T) {
 		t.Run("", func(t *testing.T) {
 			repo.Genres = tt.genres
 
-			g, _ := service.GetGenres(t.Context())
+			g, err := service.GetGenres(t.Context())
+			if err != nil {
+				t.Error(err)
+			}
+
 			if len(g) != len(tt.genres) {
 				t.Errorf("Error %v, correct %v", g, tt.genres)
 			}
@@ -81,7 +128,7 @@ func TestAddRating(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run("", func(t *testing.T) {
-			repo.Books[tt.book.Id] = tt.book
+			repo.Books = []book.Book{tt.book}
 
 			err := service.AddRating(t.Context(), tt.id, tt.userId, tt.rating)
 			if !errors.Is(err, tt.err) {
@@ -91,16 +138,31 @@ func TestAddRating(t *testing.T) {
 			if err != nil {
 				t.Skip()
 			}
+		})
+	}
+}
 
-			b := repo.Books[tt.id]
+func TestDeleteRating(t *testing.T) {
+	repo := fake.NewBookRepo()
+	service := book.NewBookService(repo)
 
-			count := tt.book.RatingCount + 1
-			if b.RatingCount != count {
-				t.Errorf("Error %v, correct %v", b.RatingCount, count)
-			}
+	repo.Books = []book.Book{{Id: 1, RatingCount: 6}}
 
-			if b.Rating != tt.correct {
-				t.Errorf("Error %v, correct %v", b.Rating, tt.correct)
+	tests := []struct {
+		bookId int
+		userId int
+		rating int
+		err    error
+	}{
+		{bookId: 1, userId: 1, rating: 5, err: nil},
+		{bookId: 2, userId: 1, err: book.ErrNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			err := service.DeleteRating(t.Context(), tt.bookId, tt.userId)
+			if !errors.Is(err, tt.err) {
+				t.Errorf("Error %v, correct %v", err, tt.err)
 			}
 		})
 	}

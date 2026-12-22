@@ -25,25 +25,25 @@ func (r *adminRepo) AddGenre(ctx context.Context, name string) error {
 	return nil
 }
 
-func (r *adminRepo) UpdateGenre(ctx context.Context, genreId int, name string) error {
-	g, ok := r.Genres[genreId]
+func (r *adminRepo) UpdateGenre(ctx context.Context, id int, name string) error {
+	g, ok := r.Genres[id]
 	if !ok {
 		return book.ErrNotFound
 	}
 
 	g.Name = name
-	r.Genres[genreId] = g
+	r.Genres[id] = g
 
 	return nil
 }
 
-func (r *adminRepo) DeleteGenre(ctx context.Context, genreId int) error {
-	_, ok := r.Genres[genreId]
+func (r *adminRepo) DeleteGenre(ctx context.Context, id int) error {
+	_, ok := r.Genres[id]
 	if !ok {
 		return book.ErrNotFound
 	}
 
-	delete(r.Genres, genreId)
+	delete(r.Genres, id)
 
 	return nil
 }
@@ -71,6 +71,25 @@ func (r *adminRepo) AddBook(ctx context.Context, b admin.NewBook, eventType stri
 }
 
 func (r *adminRepo) UpdateBook(ctx context.Context, b admin.BookUpdate, eventType string, event admin.BookEvent) error {
+	bb, ok := r.Books[b.Id]
+	if !ok {
+		return book.ErrNotFound
+	}
+
+	if b.Name != "" {
+		bb.Name = b.Name
+	}
+
+	if b.Description != "" {
+		bb.Description = b.Description
+	}
+
+	if b.AuthorId != 0 {
+		bb.AuthorId = b.AuthorId
+	}
+
+	r.Books[b.Id] = bb
+
 	return nil
 }
 
@@ -85,17 +104,43 @@ func (r *adminRepo) DeleteBook(ctx context.Context, id int, eventType string, ev
 	return nil
 }
 
-func (r *adminRepo) AddAuthor(ctx context.Context, newAuthor admin.NewAuthor) error {
+func (r *adminRepo) AddAuthor(ctx context.Context, name, surname, about string) error {
 	r.Id++
-	r.Authors[r.Id] = book.Author{Id: r.Id, Name: newAuthor.Name, Surname: newAuthor.Surname, About: newAuthor.About}
+	r.Authors[r.Id] = book.Author{Id: r.Id, Name: name, Surname: surname, About: about}
 
 	return nil
 }
 
-func (r *adminRepo) UpdateAuthor(ctx context.Context, authorId int, newAuthor admin.NewAuthor) error {
+func (r *adminRepo) UpdateAuthor(ctx context.Context, id int, name, surname, about string) error {
+	a, ok := r.Authors[id]
+	if !ok {
+		return book.ErrNotFound
+	}
+
+	if name != "" {
+		a.Name = name
+	}
+
+	if surname != "" {
+		a.Surname = surname
+	}
+
+	if about != "" {
+		a.About = about
+	}
+
+	r.Authors[id] = a
+
 	return nil
 }
 
 func (r *adminRepo) DeleteAuthor(ctx context.Context, id int, eventType string, event admin.AuthorDeleted) error {
+	_, ok := r.Authors[id]
+	if !ok {
+		return book.ErrNotFound
+	}
+
+	delete(r.Authors, id)
+
 	return nil
 }

@@ -136,3 +136,28 @@ func TestUpdateMyProfile(t *testing.T) {
 		})
 	}
 }
+
+func TestDeleteMyProfile(t *testing.T) {
+	repo := fake.NewUserRepo()
+	service := user.NewUserService(repo, nil)
+
+	repo.Users[1] = fake.TestUser{User: user.User{Id: 1}}
+
+	tests := []struct {
+		id  int
+		err error
+	}{
+		{id: 1, err: nil},
+		{id: 1, err: user.ErrNotFound},
+		{id: 2, err: user.ErrNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			err := service.DeleteMyProfile(t.Context(), tt.id)
+			if !errors.Is(err, tt.err) {
+				t.Errorf("Error %v, correct %v", err, tt.err)
+			}
+		})
+	}
+}

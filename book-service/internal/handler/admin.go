@@ -1,4 +1,4 @@
-package httphandler
+package handler
 
 import (
 	"encoding/json"
@@ -142,17 +142,19 @@ func (h *adminHandler) DeleteBook(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *adminHandler) AddAuthor(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
+	var author struct {
+		Name    string `json:"name"`
+		Surname string `json:"surname"`
+		About   string `json:"about"`
+	}
 
-	var newAuthor admin.NewAuthor
-
-	err := json.NewDecoder(r.Body).Decode(&newAuthor)
+	err := json.NewDecoder(r.Body).Decode(&author)
 	if err != nil {
 		httpError(w, err)
 		return
 	}
 
-	err = h.service.AddAuthor(r.Context(), newAuthor)
+	err = h.service.AddAuthor(r.Context(), author.Name, author.Surname, author.About)
 	if err != nil {
 		httpError(w, err)
 		return
@@ -162,23 +164,25 @@ func (h *adminHandler) AddAuthor(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *adminHandler) UpdateAuthor(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		httpError(w, errNumber)
+		return
+	}
 
-	authorId, err := strconv.Atoi(r.PathValue("id"))
+	var author struct {
+		Name    string `json:"name"`
+		Surname string `json:"surname"`
+		About   string `json:"about"`
+	}
+
+	err = json.NewDecoder(r.Body).Decode(&author)
 	if err != nil {
 		httpError(w, err)
 		return
 	}
 
-	var newAuthor admin.NewAuthor
-
-	err = json.NewDecoder(r.Body).Decode(&newAuthor)
-	if err != nil {
-		httpError(w, err)
-		return
-	}
-
-	err = h.service.UpdateAuthor(r.Context(), authorId, newAuthor)
+	err = h.service.UpdateAuthor(r.Context(), id, author.Name, author.Surname, author.About)
 	if err != nil {
 		httpError(w, err)
 		return
