@@ -17,19 +17,17 @@ func newAdminHandler(s *admin.AdminService) *adminHandler {
 }
 
 func (h *adminHandler) AddGenre(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	var g struct {
+	var genre struct {
 		Name string `json:"name"`
 	}
 
-	err := json.NewDecoder(r.Body).Decode(&g)
+	err := json.NewDecoder(r.Body).Decode(&genre)
 	if err != nil {
-		httpError(w, err)
+		httpError(w, errJson)
 		return
 	}
 
-	err = h.service.AddGenre(r.Context(), g.Name)
+	err = h.service.AddGenre(r.Context(), genre.Name)
 	if err != nil {
 		httpError(w, err)
 		return
@@ -39,25 +37,23 @@ func (h *adminHandler) AddGenre(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *adminHandler) UpdateGenre(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	genreId, err := strconv.Atoi(r.PathValue("id"))
+	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		httpError(w, err)
+		httpError(w, errNumber)
 		return
 	}
 
-	var g struct {
+	var genre struct {
 		Name string `json:"name"`
 	}
 
-	err = json.NewDecoder(r.Body).Decode(&g)
+	err = json.NewDecoder(r.Body).Decode(&genre)
 	if err != nil {
-		httpError(w, err)
+		httpError(w, errJson)
 		return
 	}
 
-	err = h.service.UpdateGenre(r.Context(), genreId, g.Name)
+	err = h.service.UpdateGenre(r.Context(), id, genre.Name)
 	if err != nil {
 		httpError(w, err)
 		return
@@ -65,15 +61,13 @@ func (h *adminHandler) UpdateGenre(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *adminHandler) DeleteGenre(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	genreId, err := strconv.Atoi(r.PathValue("id"))
+	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		httpError(w, err)
+		httpError(w, errNumber)
 		return
 	}
 
-	err = h.service.DeleteGenre(r.Context(), genreId)
+	err = h.service.DeleteGenre(r.Context(), id)
 	if err != nil {
 		httpError(w, err)
 		return
@@ -81,16 +75,14 @@ func (h *adminHandler) DeleteGenre(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *adminHandler) AddBook(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	var newBook admin.NewBook
-	err := json.NewDecoder(r.Body).Decode(&newBook)
+	var b admin.NewBook
+	err := json.NewDecoder(r.Body).Decode(&b)
 	if err != nil {
-		httpError(w, err)
+		httpError(w, errJson)
 		return
 	}
 
-	err = h.service.AddBook(r.Context(), newBook)
+	err = h.service.AddBook(r.Context(), b)
 	if err != nil {
 		httpError(w, err)
 		return
@@ -126,15 +118,13 @@ func (h *adminHandler) UpdateBook(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *adminHandler) DeleteBook(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	bookId, err := strconv.Atoi(r.PathValue("id"))
+	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		httpError(w, err)
+		httpError(w, errNumber)
 		return
 	}
 
-	err = h.service.DeleteBook(r.Context(), bookId)
+	err = h.service.DeleteBook(r.Context(), id)
 	if err != nil {
 		httpError(w, err)
 		return
@@ -150,7 +140,7 @@ func (h *adminHandler) AddAuthor(w http.ResponseWriter, r *http.Request) {
 
 	err := json.NewDecoder(r.Body).Decode(&author)
 	if err != nil {
-		httpError(w, err)
+		httpError(w, errJson)
 		return
 	}
 
@@ -178,7 +168,7 @@ func (h *adminHandler) UpdateAuthor(w http.ResponseWriter, r *http.Request) {
 
 	err = json.NewDecoder(r.Body).Decode(&author)
 	if err != nil {
-		httpError(w, err)
+		httpError(w, errJson)
 		return
 	}
 

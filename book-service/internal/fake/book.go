@@ -47,6 +47,10 @@ func (r *bookRepo) GetBook(ctx context.Context, id int) (book.BookDetails, error
 }
 
 func (r *bookRepo) GetGenres(ctx context.Context) ([]book.Genre, error) {
+	if r.Err != nil {
+		return nil, r.Err
+	}
+
 	return r.Genres, nil
 }
 

@@ -12,6 +12,7 @@ type adminRepo struct {
 	Genres  map[int]book.Genre
 	Books   map[int]book.BookDetails
 	Authors map[int]book.Author
+	Err     error
 }
 
 func NewAdminRepo() *adminRepo {
@@ -19,6 +20,10 @@ func NewAdminRepo() *adminRepo {
 }
 
 func (r *adminRepo) AddGenre(ctx context.Context, name string) error {
+	if r.Err != nil {
+		return r.Err
+	}
+
 	r.Id++
 	r.Genres[r.Id] = book.Genre{Id: r.Id, Name: name}
 
@@ -26,6 +31,10 @@ func (r *adminRepo) AddGenre(ctx context.Context, name string) error {
 }
 
 func (r *adminRepo) UpdateGenre(ctx context.Context, id int, name string) error {
+	if r.Err != nil {
+		return r.Err
+	}
+
 	g, ok := r.Genres[id]
 	if !ok {
 		return book.ErrNotFound
@@ -38,6 +47,10 @@ func (r *adminRepo) UpdateGenre(ctx context.Context, id int, name string) error 
 }
 
 func (r *adminRepo) DeleteGenre(ctx context.Context, id int) error {
+	if r.Err != nil {
+		return r.Err
+	}
+
 	_, ok := r.Genres[id]
 	if !ok {
 		return book.ErrNotFound
@@ -49,6 +62,10 @@ func (r *adminRepo) DeleteGenre(ctx context.Context, id int) error {
 }
 
 func (r *adminRepo) AddBook(ctx context.Context, b admin.NewBook, eventType string, event admin.BookEvent) error {
+	if r.Err != nil {
+		return r.Err
+	}
+
 	_, ok := r.Authors[b.AuthorId]
 	if !ok {
 		return book.ErrNotFound
@@ -94,6 +111,10 @@ func (r *adminRepo) UpdateBook(ctx context.Context, b admin.BookUpdate, eventTyp
 }
 
 func (r *adminRepo) DeleteBook(ctx context.Context, id int, eventType string, event admin.BookDeleted) error {
+	if r.Err != nil {
+		return r.Err
+	}
+
 	_, ok := r.Books[id]
 	if !ok {
 		return book.ErrNotFound
@@ -105,6 +126,10 @@ func (r *adminRepo) DeleteBook(ctx context.Context, id int, eventType string, ev
 }
 
 func (r *adminRepo) AddAuthor(ctx context.Context, name, surname, about string) error {
+	if r.Err != nil {
+		return r.Err
+	}
+
 	r.Id++
 	r.Authors[r.Id] = book.Author{Id: r.Id, Name: name, Surname: surname, About: about}
 
@@ -112,6 +137,10 @@ func (r *adminRepo) AddAuthor(ctx context.Context, name, surname, about string) 
 }
 
 func (r *adminRepo) UpdateAuthor(ctx context.Context, id int, name, surname, about string) error {
+	if r.Err != nil {
+		return r.Err
+	}
+
 	a, ok := r.Authors[id]
 	if !ok {
 		return book.ErrNotFound
@@ -135,6 +164,10 @@ func (r *adminRepo) UpdateAuthor(ctx context.Context, id int, name, surname, abo
 }
 
 func (r *adminRepo) DeleteAuthor(ctx context.Context, id int, eventType string, event admin.AuthorDeleted) error {
+	if r.Err != nil {
+		return r.Err
+	}
+
 	_, ok := r.Authors[id]
 	if !ok {
 		return book.ErrNotFound

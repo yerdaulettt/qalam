@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 
+	"book-service/internal/admin"
 	"book-service/internal/book"
 )
 
@@ -17,6 +18,7 @@ var (
 	errRole     = errors.New("Incorrect role")
 	errToken    = errors.New("Incorrect token")
 	errExpired  = errors.New("Token expired")
+	errJson     = errors.New("Incorrect json")
 )
 
 func httpError(w http.ResponseWriter, err error) {
@@ -24,10 +26,10 @@ func httpError(w http.ResponseWriter, err error) {
 
 	log.Println(err)
 
-	switch {
-	case errors.Is(err, book.ErrNotFound):
+	switch err {
+	case book.ErrNotFound:
 		w.WriteHeader(http.StatusNotFound)
-	case errors.Is(err, errNumber):
+	case errNumber, errQuery, errJson, admin.ErrEmpty:
 		w.WriteHeader(http.StatusBadRequest)
 	default:
 		w.WriteHeader(http.StatusInternalServerError)

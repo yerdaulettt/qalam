@@ -2,7 +2,6 @@ package handler
 
 import (
 	"database/sql"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -15,9 +14,9 @@ const cTypeJson = "application/json"
 
 func TestGetBook(t *testing.T) {
 	repo := fake.NewBookRepo()
-	repo.Books[1] = book.Book{Id: 1, Name: "A"}
+	repo.Books = []book.Book{{Id: 1, Name: "A"}}
 
-	handler := GetRoutes(book.NewBookService(repo), nil, []byte(`test`))
+	handler := newBookHandler(book.NewBookService(repo))
 
 	tests := []struct {
 		id      string
@@ -34,10 +33,46 @@ func TestGetBook(t *testing.T) {
 		t.Run("", func(t *testing.T) {
 			repo.Err = tt.repoErr
 
-			r := httptest.NewRequest("GET", fmt.Sprintf("/api/books/%s", tt.id), nil)
+			r := httptest.NewRequest("GET", "/", nil)
+			r.SetPathValue("id", tt.id)
+
+			rr := httptest.NewRecorder()
+			handler.GetBook(rr, r)
+
+			if rr.Code != tt.code {
+				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
+			}
+
+			cType := rr.Header().Get("Content-Type")
+			if cType != cTypeJson {
+				t.Errorf("Error %v, correct %v", cType, cTypeJson)
+			}
+		})
+	}
+}
+
+func TestGetGenres(t *testing.T) {
+	repo := fake.NewBookRepo()
+	repo.Genres = []book.Genre{{Id: 1}, {Id: 2}}
+
+	handler := newBookHandler(book.NewBookService(repo))
+
+	tests := []struct {
+		repoErr error
+		code    int
+	}{
+		{code: http.StatusOK},
+		{repoErr: sql.ErrConnDone, code: http.StatusInternalServerError},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			repo.Err = tt.repoErr
+
+			r := httptest.NewRequest("GET", "/", nil)
 			rr := httptest.NewRecorder()
 
-			handler.ServeHTTP(rr, r)
+			handler.GetGenres(rr, r)
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
