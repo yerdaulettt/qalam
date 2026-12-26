@@ -10,7 +10,7 @@ import (
 
 	"review-service/internal/admin"
 	"review-service/internal/config"
-	"review-service/internal/httphandler"
+	"review-service/internal/handler"
 	"review-service/internal/postgres"
 	"review-service/internal/rabbitmq"
 	"review-service/internal/review"
@@ -59,7 +59,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:    ":8083",
-		Handler: httphandler.GetRoutes(reviewS, adminS, cfg.JwtSecret),
+		Handler: handler.GetRoutes(reviewS, adminS, cfg.JwtSecret),
 	}
 
 	go func() {

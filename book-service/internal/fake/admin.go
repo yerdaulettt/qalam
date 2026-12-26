@@ -88,6 +88,10 @@ func (r *adminRepo) AddBook(ctx context.Context, b admin.NewBook, eventType stri
 }
 
 func (r *adminRepo) UpdateBook(ctx context.Context, b admin.BookUpdate, eventType string, event admin.BookEvent) error {
+	if r.Err != nil {
+		return r.Err
+	}
+
 	bb, ok := r.Books[b.Id]
 	if !ok {
 		return book.ErrNotFound

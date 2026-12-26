@@ -12,7 +12,7 @@ type NewBook struct {
 }
 
 type BookUpdate struct {
-	Id          int    `json:"id"`
+	Id          int
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	AuthorId    int    `json:"author_id"`

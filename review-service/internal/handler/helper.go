@@ -1,4 +1,4 @@
-package httphandler
+package handler
 
 import (
 	"errors"
@@ -16,6 +16,7 @@ var (
 	errRole     = errors.New("Incorrect role")
 	errToken    = errors.New("Incorrect token")
 	errExpired  = errors.New("Token expired")
+	errJson     = errors.New("Incorrect json")
 )
 
 func errorResponse(w http.ResponseWriter, err error) {
@@ -26,7 +27,7 @@ func errorResponse(w http.ResponseWriter, err error) {
 	switch err {
 	case review.ErrNotFound:
 		w.WriteHeader(http.StatusNotFound)
-	case review.ErrEmpty:
+	case review.ErrEmpty, errJson, errNumber:
 		w.WriteHeader(http.StatusBadRequest)
 	case review.ErrUnauth, errNoToken:
 		w.WriteHeader(http.StatusUnauthorized)

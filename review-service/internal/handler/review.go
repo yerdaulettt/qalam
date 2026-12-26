@@ -1,4 +1,4 @@
-package httphandler
+package handler
 
 import (
 	"encoding/json"
@@ -104,8 +104,6 @@ func (h *reviewHandler) GetMyReviews(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *reviewHandler) AddReview(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	bookId, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
 		errorResponse(w, errNumber)
@@ -124,7 +122,7 @@ func (h *reviewHandler) AddReview(w http.ResponseWriter, r *http.Request) {
 
 	err = json.NewDecoder(r.Body).Decode(&newReview)
 	if err != nil {
-		errorResponse(w, err)
+		errorResponse(w, errJson)
 		return
 	}
 
@@ -167,9 +165,7 @@ func (h *reviewHandler) ReviewLike(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *reviewHandler) UpdateReview(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	reviewId, err := strconv.Atoi(r.PathValue("id"))
+	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
 		errorResponse(w, errNumber)
 		return
@@ -187,11 +183,11 @@ func (h *reviewHandler) UpdateReview(w http.ResponseWriter, r *http.Request) {
 
 	err = json.NewDecoder(r.Body).Decode(&newReview)
 	if err != nil {
-		errorResponse(w, err)
+		errorResponse(w, errJson)
 		return
 	}
 
-	err = h.service.UpdateReview(r.Context(), newReview.Content, reviewId, userId)
+	err = h.service.UpdateReview(r.Context(), newReview.Content, id, userId)
 	if err != nil {
 		errorResponse(w, err)
 		return
@@ -199,9 +195,7 @@ func (h *reviewHandler) UpdateReview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *reviewHandler) DeleteReview(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	reviewId, err := strconv.Atoi(r.PathValue("id"))
+	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
 		errorResponse(w, errNumber)
 		return
@@ -213,7 +207,7 @@ func (h *reviewHandler) DeleteReview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.service.DeleteReview(r.Context(), reviewId, userId)
+	err = h.service.DeleteReview(r.Context(), id, userId)
 	if err != nil {
 		errorResponse(w, err)
 		return

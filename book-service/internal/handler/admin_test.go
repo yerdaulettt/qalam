@@ -155,6 +155,46 @@ func TestAddBook(t *testing.T) {
 	}
 }
 
+func TestUpdateBook(t *testing.T) {
+	repo := fake.NewAdminRepo()
+	handler := newAdminHandler(admin.NewAdminService(repo))
+
+	repo.Books[1] = book.BookDetails{}
+
+	tests := []struct {
+		id      string
+		body    string
+		repoErr error
+		code    int
+	}{
+		{id: "1", body: "", code: http.StatusBadRequest},
+		{id: "1", body: "{}", code: http.StatusBadRequest},
+		{id: "1", body: `{"name": ""}`, code: http.StatusBadRequest},
+		{id: "a", body: `{"name": "a"}`, code: http.StatusBadRequest},
+		{id: "1", body: `{"name": "a"}`, code: http.StatusOK},
+		{id: "1", body: `{"name": "a", "description": "a"}`, code: http.StatusOK},
+		{id: "1", body: `{"name": "a", "description": "a", "author_id": 1}`, code: http.StatusOK},
+		{id: "2", body: `{"name": "a"}`, code: http.StatusNotFound},
+		{id: "1", body: `{"name": "a"}`, repoErr: sql.ErrConnDone, code: http.StatusInternalServerError},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			repo.Err = tt.repoErr
+
+			r := httptest.NewRequest("PATCH", "/", strings.NewReader(tt.body))
+			r.SetPathValue("id", tt.id)
+
+			rr := httptest.NewRecorder()
+			handler.UpdateBook(rr, r)
+
+			if rr.Code != tt.code {
+				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
+			}
+		})
+	}
+}
+
 func TestDeleteBook(t *testing.T) {
 	repo := fake.NewAdminRepo()
 	handler := newAdminHandler(admin.NewAdminService(repo))

@@ -92,25 +92,22 @@ func (h *adminHandler) AddBook(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *adminHandler) UpdateBook(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	bookId, err := strconv.Atoi(r.PathValue("id"))
+	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		httpError(w, err)
+		httpError(w, errNumber)
 		return
 	}
 
-	var newBook admin.BookUpdate
-
-	err = json.NewDecoder(r.Body).Decode(&newBook)
+	var b admin.BookUpdate
+	err = json.NewDecoder(r.Body).Decode(&b)
 	if err != nil {
-		httpError(w, err)
+		httpError(w, errJson)
 		return
 	}
 
-	newBook.Id = bookId
+	b.Id = id
 
-	err = h.service.UpdateBook(r.Context(), newBook)
+	err = h.service.UpdateBook(r.Context(), b)
 	if err != nil {
 		httpError(w, err)
 		return
