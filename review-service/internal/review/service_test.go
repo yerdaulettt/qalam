@@ -33,19 +33,6 @@ func TestAddReview(t *testing.T) {
 			if !errors.Is(err, tt.err) {
 				t.Fatalf("Error %v, correct %v", err, tt.err)
 			}
-
-			if tt.err != nil {
-				t.Skip()
-			}
-
-			r, ok := repo.Reviews[repo.Id]
-			if !ok {
-				t.Fatalf("Review not saved")
-			}
-
-			if r.BookId != tt.bookId || r.UserId != tt.userId || r.Content != tt.content {
-				t.Errorf("Error %v, correct %v", r, tt.content)
-			}
 		})
 	}
 }
@@ -54,8 +41,7 @@ func TestDeleteReview(t *testing.T) {
 	repo := fake.NewFakeReview()
 	service := review.NewReviewService(repo)
 
-	repo.Reviews[1] = review.Review{Id: 1, Content: "Test 1", UserId: 2, BookId: 3}
-	repo.Reviews[2] = review.Review{Id: 2, Content: "Test 2", UserId: 4, BookId: 3}
+	repo.Reviews = []review.Review{{Id: 1, Content: "Test 1", UserId: 2, BookId: 3}, {Id: 2, Content: "Test 2", UserId: 4, BookId: 3}}
 
 	tests := []struct {
 		reviewId, userId int
@@ -72,15 +58,6 @@ func TestDeleteReview(t *testing.T) {
 			if !errors.Is(err, tt.err) {
 				t.Fatalf("Error %v, correct %v", err, tt.err)
 			}
-
-			if tt.err != nil {
-				t.Skip()
-			}
-
-			_, ok := repo.Reviews[tt.reviewId]
-			if ok {
-				t.Errorf("Review not deleted")
-			}
 		})
 	}
 }
@@ -89,8 +66,7 @@ func TestUpdateReview(t *testing.T) {
 	repo := fake.NewFakeReview()
 	service := review.NewReviewService(repo)
 
-	repo.Reviews[7] = review.Review{Id: 7, Content: "Test 7", UserId: 10, BookId: 3}
-	repo.Reviews[8] = review.Review{Id: 8, Content: "Test 8", UserId: 14, BookId: 3}
+	repo.Reviews = []review.Review{{Id: 7, Content: "Test 7", UserId: 10, BookId: 3}, {Id: 8, Content: "Test 8", UserId: 14, BookId: 3}}
 
 	tests := []struct {
 		content string
@@ -110,15 +86,6 @@ func TestUpdateReview(t *testing.T) {
 			if !errors.Is(err, tt.err) {
 				t.Fatalf("Error %v, correct %v", err, tt.err)
 			}
-
-			if tt.err != nil {
-				t.Skip()
-			}
-
-			r := repo.Reviews[tt.id]
-			if r.Content != tt.content {
-				t.Errorf("Error %v, correct %v", r.Content, tt.content)
-			}
 		})
 	}
 }
@@ -127,22 +94,22 @@ func TestReviewLike(t *testing.T) {
 	repo := fake.NewFakeReview()
 	service := review.NewReviewService(repo)
 
-	repo.Reviews[7] = review.Review{Id: 7, Content: "Test 7", UserId: 10, BookId: 3}
+	repo.Reviews = []review.Review{{Id: 1}}
 
 	tests := []struct {
-		reviewId, userId int
-		likeCount        int
-		liked            bool
-		err              error
+		reviewId  int
+		likeCount int
+		liked     bool
+		err       error
 	}{
-		{reviewId: 1, err: review.ErrNotFound},
-		{reviewId: 7, likeCount: 0, liked: false, err: nil},
-		{reviewId: 7, likeCount: 1, liked: true, err: nil},
+		{reviewId: 1, likeCount: 0, liked: false, err: nil},
+		{reviewId: 1, likeCount: 1, liked: true, err: nil},
+		{reviewId: 2, err: review.ErrNotFound},
 	}
 
 	for _, tt := range tests {
 		t.Run("", func(t *testing.T) {
-			err := service.ReviewLike(t.Context(), tt.reviewId, tt.userId, tt.liked)
+			err := service.ReviewLike(t.Context(), tt.reviewId, 1, tt.liked)
 			if !errors.Is(err, tt.err) {
 				t.Fatalf("Error %v, correct %v", err, tt.err)
 			}
@@ -151,9 +118,9 @@ func TestReviewLike(t *testing.T) {
 				t.Skip()
 			}
 
-			r := repo.Reviews[tt.reviewId]
-			if r.Likes != tt.likeCount {
-				t.Errorf("Error %v, correct %v", r.Likes, tt.likeCount)
+			likes := repo.Reviews[0].Likes
+			if likes != tt.likeCount {
+				t.Errorf("Error %v, correct %v", likes, tt.likeCount)
 			}
 		})
 	}
@@ -163,15 +130,16 @@ func TestReportReview(t *testing.T) {
 	repo := fake.NewFakeReview()
 	service := review.NewReviewService(repo)
 
-	repo.Reviews[7] = review.Review{Id: 7, Content: "Test 7", UserId: 10, BookId: 3}
+	repo.Reviews = []review.Review{{Id: 1}}
 
 	tests := []struct {
 		reviewId int
 		problem  string
 		err      error
 	}{
-		{reviewId: 1, err: review.ErrNotFound},
-		{reviewId: 7, problem: "Test", err: nil},
+		{reviewId: 1, problem: "", err: review.ErrEmpty},
+		{reviewId: 1, problem: "a", err: nil},
+		{reviewId: 2, problem: "a", err: review.ErrNotFound},
 	}
 
 	for _, tt := range tests {

@@ -14,9 +14,9 @@ const cTypeJson = "application/json"
 
 func TestGetBook(t *testing.T) {
 	repo := fake.NewBookRepo()
-	repo.Books = []book.Book{{Id: 1, Name: "A"}}
+	bookH := newBookHandler(book.NewBookService(repo))
 
-	handler := newBookHandler(book.NewBookService(repo))
+	repo.Books = []book.Book{{Id: 1, Name: "A"}}
 
 	tests := []struct {
 		id      string
@@ -37,7 +37,7 @@ func TestGetBook(t *testing.T) {
 			r.SetPathValue("id", tt.id)
 
 			rr := httptest.NewRecorder()
-			handler.GetBook(rr, r)
+			bookH.GetBook(rr, r)
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
@@ -53,9 +53,9 @@ func TestGetBook(t *testing.T) {
 
 func TestGetGenres(t *testing.T) {
 	repo := fake.NewBookRepo()
-	repo.Genres = []book.Genre{{Id: 1}, {Id: 2}}
+	bookH := newBookHandler(book.NewBookService(repo))
 
-	handler := newBookHandler(book.NewBookService(repo))
+	repo.Genres = []book.Genre{{Id: 1}, {Id: 2}}
 
 	tests := []struct {
 		repoErr error
@@ -72,7 +72,7 @@ func TestGetGenres(t *testing.T) {
 			r := httptest.NewRequest("GET", "/", nil)
 			rr := httptest.NewRecorder()
 
-			handler.GetGenres(rr, r)
+			bookH.GetGenres(rr, r)
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)

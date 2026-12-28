@@ -26,7 +26,7 @@ func httpError(w http.ResponseWriter, err error) {
 	switch err {
 	case user.ErrNotFound:
 		w.WriteHeader(http.StatusNotFound)
-	case errJson, errToken, errUserId, user.ErrEmpty, user.ErrShortPassword, user.ErrIncorrectPassword, auth.ErrIncorrectToken:
+	case errJson, errToken, errNumber, errUserId, user.ErrEmpty, user.ErrShortPassword, user.ErrIncorrectPassword, auth.ErrIncorrectToken:
 		w.WriteHeader(http.StatusBadRequest)
 	case user.ErrUsername:
 		w.WriteHeader(http.StatusConflict)

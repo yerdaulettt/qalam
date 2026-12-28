@@ -149,6 +149,10 @@ func (s *ReviewService) AddBook(ctx context.Context, bookId int, name string) er
 }
 
 func (s *ReviewService) ReportReview(ctx context.Context, reviewId int, problem string) error {
+	if problem == "" {
+		return ErrEmpty
+	}
+
 	if err := s.repo.ReportReview(ctx, reviewId, problem); err != nil {
 		return err
 	}

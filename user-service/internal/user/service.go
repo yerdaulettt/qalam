@@ -116,7 +116,7 @@ func (s *UserService) UpdateMyProfile(ctx context.Context, u UserUpdate) error {
 		return ErrEmpty
 	}
 
-	if len(u.Password) > 8 {
+	if len(u.Password) >= 8 {
 		hash, err := hashPassword(u.Password)
 		if err != nil {
 			return err

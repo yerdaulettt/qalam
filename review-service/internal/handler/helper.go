@@ -19,7 +19,7 @@ var (
 	errJson     = errors.New("Incorrect json")
 )
 
-func errorResponse(w http.ResponseWriter, err error) {
+func httpError(w http.ResponseWriter, err error) {
 	w.Header().Set("Content-Type", "application/json")
 
 	log.Println(err)

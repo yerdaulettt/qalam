@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,7 +14,7 @@ import (
 
 func TestAddReview(t *testing.T) {
 	repo := fake.NewFakeReview()
-	handler := newReviewHandler(review.NewReviewService(repo))
+	reviewH := newReviewHandler(review.NewReviewService(repo))
 
 	tests := []struct {
 		bookId string
@@ -32,7 +33,7 @@ func TestAddReview(t *testing.T) {
 			r.SetPathValue("id", tt.bookId)
 
 			rr := httptest.NewRecorder()
-			handler.AddReview(rr, r.WithContext(context.WithValue(t.Context(), "userId", 1)))
+			reviewH.AddReview(rr, r.WithContext(context.WithValue(t.Context(), "userId", 1)))
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
@@ -43,7 +44,7 @@ func TestAddReview(t *testing.T) {
 
 func TestUpdateReview(t *testing.T) {
 	repo := fake.NewFakeReview()
-	handler := newReviewHandler(review.NewReviewService(repo))
+	reviewH := newReviewHandler(review.NewReviewService(repo))
 
 	repo.Reviews[1] = review.Review{Id: 1, UserId: 1}
 	repo.Reviews[2] = review.Review{Id: 2, UserId: 3}
@@ -67,7 +68,7 @@ func TestUpdateReview(t *testing.T) {
 			r.SetPathValue("id", tt.id)
 
 			rr := httptest.NewRecorder()
-			handler.UpdateReview(rr, r.WithContext(context.WithValue(t.Context(), "userId", 1)))
+			reviewH.UpdateReview(rr, r.WithContext(context.WithValue(t.Context(), "userId", 1)))
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
@@ -78,7 +79,7 @@ func TestUpdateReview(t *testing.T) {
 
 func TestDeleteReview(t *testing.T) {
 	repo := fake.NewFakeReview()
-	handler := newReviewHandler(review.NewReviewService(repo))
+	reviewH := newReviewHandler(review.NewReviewService(repo))
 
 	repo.Reviews[1] = review.Review{Id: 1, UserId: 1}
 	repo.Reviews[2] = review.Review{Id: 2, UserId: 3}
@@ -99,7 +100,44 @@ func TestDeleteReview(t *testing.T) {
 			r.SetPathValue("id", tt.id)
 
 			rr := httptest.NewRecorder()
-			handler.DeleteReview(rr, r.WithContext(context.WithValue(t.Context(), "userId", 1)))
+			reviewH.DeleteReview(rr, r.WithContext(context.WithValue(t.Context(), "userId", 1)))
+
+			if rr.Code != tt.code {
+				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
+			}
+		})
+	}
+}
+
+func TestReportReview(t *testing.T) {
+	repo := fake.NewFakeReview()
+	reviewH := newReviewHandler(review.NewReviewService(repo))
+
+	repo.Reviews[1] = review.Review{}
+
+	tests := []struct {
+		reviewId string
+		body     string
+		repoErr  error
+		code     int
+	}{
+		{reviewId: "1", body: "", code: http.StatusBadRequest},
+		{reviewId: "1", body: `{"problem": ""}`, code: http.StatusBadRequest},
+		{reviewId: "1", body: `{"problem": "a"}`, code: http.StatusCreated},
+		{reviewId: "a", body: `{"problem": "a"}`, code: http.StatusBadRequest},
+		{reviewId: "2", body: `{"problem": "a"}`, code: http.StatusNotFound},
+		{reviewId: "2", body: `{"problem": "a"}`, repoErr: sql.ErrConnDone, code: http.StatusInternalServerError},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			repo.Err = tt.repoErr
+
+			r := httptest.NewRequest("POST", "/", strings.NewReader(tt.body))
+			r.SetPathValue("id", tt.reviewId)
+
+			rr := httptest.NewRecorder()
+			reviewH.ReportReview(rr, r)
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)

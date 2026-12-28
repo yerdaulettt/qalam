@@ -14,7 +14,7 @@ import (
 
 func TestAddGenre(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	handler := newAdminHandler(admin.NewAdminService(repo))
+	adminH := newAdminHandler(admin.NewAdminService(repo))
 
 	tests := []struct {
 		genre   string
@@ -35,7 +35,7 @@ func TestAddGenre(t *testing.T) {
 			r := httptest.NewRequest("POST", "/", strings.NewReader(tt.genre))
 
 			rr := httptest.NewRecorder()
-			handler.AddGenre(rr, r)
+			adminH.AddGenre(rr, r)
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
@@ -46,7 +46,7 @@ func TestAddGenre(t *testing.T) {
 
 func TestUpdateGenre(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	handler := newAdminHandler(admin.NewAdminService(repo))
+	adminH := newAdminHandler(admin.NewAdminService(repo))
 
 	repo.Genres[1] = book.Genre{}
 
@@ -73,7 +73,7 @@ func TestUpdateGenre(t *testing.T) {
 			r.SetPathValue("id", tt.id)
 
 			rr := httptest.NewRecorder()
-			handler.UpdateGenre(rr, r)
+			adminH.UpdateGenre(rr, r)
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
@@ -84,7 +84,7 @@ func TestUpdateGenre(t *testing.T) {
 
 func TestDeleteGenre(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	handler := newAdminHandler(admin.NewAdminService(repo))
+	adminH := newAdminHandler(admin.NewAdminService(repo))
 
 	repo.Genres[1] = book.Genre{Id: 1}
 
@@ -108,7 +108,7 @@ func TestDeleteGenre(t *testing.T) {
 			r.SetPathValue("id", tt.id)
 
 			rr := httptest.NewRecorder()
-			handler.DeleteGenre(rr, r)
+			adminH.DeleteGenre(rr, r)
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
@@ -119,7 +119,7 @@ func TestDeleteGenre(t *testing.T) {
 
 func TestAddBook(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	handler := newAdminHandler(admin.NewAdminService(repo))
+	adminH := newAdminHandler(admin.NewAdminService(repo))
 
 	repo.Authors[1] = book.Author{}
 	repo.Genres[1] = book.Genre{}
@@ -146,7 +146,7 @@ func TestAddBook(t *testing.T) {
 			r := httptest.NewRequest("POST", "/", strings.NewReader(tt.body))
 
 			rr := httptest.NewRecorder()
-			handler.AddBook(rr, r)
+			adminH.AddBook(rr, r)
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
@@ -157,7 +157,7 @@ func TestAddBook(t *testing.T) {
 
 func TestUpdateBook(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	handler := newAdminHandler(admin.NewAdminService(repo))
+	adminH := newAdminHandler(admin.NewAdminService(repo))
 
 	repo.Books[1] = book.BookDetails{}
 
@@ -186,7 +186,7 @@ func TestUpdateBook(t *testing.T) {
 			r.SetPathValue("id", tt.id)
 
 			rr := httptest.NewRecorder()
-			handler.UpdateBook(rr, r)
+			adminH.UpdateBook(rr, r)
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
@@ -197,7 +197,7 @@ func TestUpdateBook(t *testing.T) {
 
 func TestDeleteBook(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	handler := newAdminHandler(admin.NewAdminService(repo))
+	adminH := newAdminHandler(admin.NewAdminService(repo))
 
 	repo.Books[1] = book.BookDetails{}
 
@@ -221,7 +221,7 @@ func TestDeleteBook(t *testing.T) {
 			r.SetPathValue("id", tt.id)
 
 			rr := httptest.NewRecorder()
-			handler.DeleteBook(rr, r)
+			adminH.DeleteBook(rr, r)
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
@@ -232,7 +232,7 @@ func TestDeleteBook(t *testing.T) {
 
 func TestAddAuthor(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	handler := newAdminHandler(admin.NewAdminService(repo))
+	adminH := newAdminHandler(admin.NewAdminService(repo))
 
 	tests := []struct {
 		body    string
@@ -252,7 +252,7 @@ func TestAddAuthor(t *testing.T) {
 			r := httptest.NewRequest("POST", "/", strings.NewReader(tt.body))
 
 			rr := httptest.NewRecorder()
-			handler.AddAuthor(rr, r)
+			adminH.AddAuthor(rr, r)
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
@@ -263,7 +263,7 @@ func TestAddAuthor(t *testing.T) {
 
 func TestUpdateAuthor(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	handler := newAdminHandler(admin.NewAdminService(repo))
+	adminH := newAdminHandler(admin.NewAdminService(repo))
 
 	repo.Authors[1] = book.Author{}
 
@@ -292,7 +292,7 @@ func TestUpdateAuthor(t *testing.T) {
 			r.SetPathValue("id", tt.id)
 
 			rr := httptest.NewRecorder()
-			handler.UpdateAuthor(rr, r)
+			adminH.UpdateAuthor(rr, r)
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)
@@ -303,7 +303,7 @@ func TestUpdateAuthor(t *testing.T) {
 
 func TestDeleteAuthor(t *testing.T) {
 	repo := fake.NewAdminRepo()
-	handler := newAdminHandler(admin.NewAdminService(repo))
+	adminH := newAdminHandler(admin.NewAdminService(repo))
 
 	repo.Authors[1] = book.Author{}
 
@@ -327,7 +327,7 @@ func TestDeleteAuthor(t *testing.T) {
 			r.SetPathValue("id", tt.id)
 
 			rr := httptest.NewRecorder()
-			handler.DeleteAuthor(rr, r)
+			adminH.DeleteAuthor(rr, r)
 
 			if rr.Code != tt.code {
 				t.Errorf("Error %v, correct %v", rr.Code, tt.code)

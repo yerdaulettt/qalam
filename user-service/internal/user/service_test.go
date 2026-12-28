@@ -74,6 +74,36 @@ func TestLogin(t *testing.T) {
 	}
 }
 
+func TestTokenRefresh(t *testing.T) {
+	repo := fake.NewUserRepo()
+	jwtAuth := auth.NewJwtAuth([]byte("123"), time.Minute*time.Duration(5), time.Minute*time.Duration(15))
+	service := user.NewUserService(repo, jwtAuth)
+
+	tokens, err := jwtAuth.NewTokens(1, "user")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		refresh string
+		err     error
+	}{
+		{refresh: "", err: user.ErrEmpty},
+		{refresh: "123", err: auth.ErrIncorrectToken},
+		{refresh: tokens.Access, err: auth.ErrIncorrectToken},
+		{refresh: tokens.Refresh, err: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			_, err := service.TokenRefresh(t.Context(), tt.refresh)
+			if !errors.Is(err, tt.err) {
+				t.Errorf("Error %v, correct %v", err, tt.err)
+			}
+		})
+	}
+}
+
 func TestGetMyProfile(t *testing.T) {
 	repo := fake.NewUserRepo()
 	service := user.NewUserService(repo, nil)

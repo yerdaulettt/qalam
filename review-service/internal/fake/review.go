@@ -7,13 +7,13 @@ import (
 )
 
 type fakeReview struct {
-	Reviews map[int]review.Review
+	Reviews []review.Review
 	Reports []string
-	Id      int
+	Err     error
 }
 
 func NewFakeReview() *fakeReview {
-	return &fakeReview{Reviews: make(map[int]review.Review)}
+	return &fakeReview{}
 }
 
 func (f *fakeReview) GetReviews(ctx context.Context, bookId, cursor, limit int) ([]review.Review, error) {
@@ -29,55 +29,44 @@ func (f *fakeReview) GetUserReviews(ctx context.Context, username string, cursor
 }
 
 func (f *fakeReview) AddReview(ctx context.Context, content string, userId, bookId int) error {
-	f.Id++
-	f.Reviews[f.Id] = review.Review{Id: f.Id, Content: content, UserId: userId, BookId: bookId}
+	f.Reviews = append(f.Reviews, review.Review{Id: len(f.Reviews) + 1, Content: content, UserId: userId, BookId: bookId})
 
 	return nil
 }
 
 func (f *fakeReview) ReviewLike(ctx context.Context, reviewId, userId int, liked bool) error {
-	r, ok := f.Reviews[reviewId]
-	if !ok {
-		return review.ErrNotFound
+	for i, r := range f.Reviews {
+		if r.Id == reviewId {
+			if liked {
+				f.Reviews[i].Likes++
+			}
+			return nil
+		}
 	}
 
-	if liked {
-		r.Likes++
-		f.Reviews[reviewId] = r
-	}
-
-	return nil
+	return review.ErrNotFound
 }
 
 func (f *fakeReview) UpdateReview(ctx context.Context, content string, id, userId int) error {
-	r, ok := f.Reviews[id]
-	if !ok {
-		return review.ErrNotFound
+	for i, r := range f.Reviews {
+		if r.Id == id && r.UserId == userId {
+			f.Reviews[i].Content = content
+			return nil
+		}
 	}
 
-	if r.UserId != userId {
-		return review.ErrNotFound
-	}
-
-	r.Content = content
-	f.Reviews[r.Id] = r
-
-	return nil
+	return review.ErrNotFound
 }
 
-func (f *fakeReview) DeleteReview(ctx context.Context, reviewId, userId int) error {
-	r, ok := f.Reviews[reviewId]
-	if !ok {
-		return review.ErrNotFound
+func (f *fakeReview) DeleteReview(ctx context.Context, id, userId int) error {
+	for i, r := range f.Reviews {
+		if r.Id == id && r.UserId == userId {
+			f.Reviews[i] = review.Review{}
+			return nil
+		}
 	}
 
-	if r.UserId != userId {
-		return review.ErrNotFound
-	}
-
-	delete(f.Reviews, reviewId)
-
-	return nil
+	return review.ErrNotFound
 }
 
 func (f *fakeReview) DeleteBookId(ctx context.Context, bookId int) error {
@@ -93,12 +82,16 @@ func (f *fakeReview) AddBook(ctx context.Context, bookId int, name string) error
 }
 
 func (f *fakeReview) ReportReview(ctx context.Context, reviewId int, problem string) error {
-	_, ok := f.Reviews[reviewId]
-	if !ok {
-		return review.ErrNotFound
+	if f.Err != nil {
+		return f.Err
 	}
 
-	f.Reports = append(f.Reports, problem)
+	for _, r := range f.Reviews {
+		if r.Id == reviewId {
+			f.Reports = append(f.Reports, problem)
+			return nil
+		}
+	}
 
-	return nil
+	return review.ErrNotFound
 }

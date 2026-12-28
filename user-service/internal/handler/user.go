@@ -41,8 +41,6 @@ func (h *userHandler) UserRegister(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *userHandler) Login(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	var login struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
@@ -50,7 +48,7 @@ func (h *userHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	err := json.NewDecoder(r.Body).Decode(&login)
 	if err != nil {
-		httpError(w, err)
+		httpError(w, errJson)
 		return
 	}
 
@@ -60,6 +58,7 @@ func (h *userHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Content-Type", "application/json")
 	err = json.NewEncoder(w).Encode(&tokens)
 	if err != nil {
 		httpError(w, err)
@@ -99,7 +98,7 @@ func (h *userHandler) UpdateMyProfile(w http.ResponseWriter, r *http.Request) {
 	var u user.UserUpdate
 	err := json.NewDecoder(r.Body).Decode(&u)
 	if err != nil {
-		httpError(w, err)
+		httpError(w, errJson)
 		return
 	}
 
